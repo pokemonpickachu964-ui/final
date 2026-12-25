@@ -1,5 +1,7 @@
 # Alaa-8ball-pool-source-exposed
 
+Project summary (audits, phase status, detector status): [Documentation/PROJECT_SUMMARY.md](Documentation/PROJECT_SUMMARY.md)
+
 I apologise for the name
 
 Hello, this is just a fixed source i have nothing to do with him, atm. Have a nice day.
