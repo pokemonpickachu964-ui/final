@@ -1,0 +1,126 @@
+# Project Status — Verified Baseline
+
+Audit of the existing repository, with only executed results recorded.
+
+- **Audited commit:** `e9630e6` — branch `arena/4bbe6c7c-final`, forked from `4640e7b` (`main`)
+- **Audit date:** 2026-12-25
+- **Working tree:** clean before the audit; the only change made by the audit is this file
+- **Detector status:** frozen at `d3d254f` — this audit did not touch it
+- **Detailed detector/dataset evidence:** `Documentation/PROJECT_SUMMARY.md` (single source of truth)
+
+Environment used for every command below:
+
+| Item | Value |
+|---|---|
+| OS | Linux 6.1.158 x86_64 (sandbox) |
+| C++ | `g++ (Debian 12.2.0-14+deb12u1) 12.2.0` |
+| Python | 3.11.2, numpy 2.4.6, opencv 5.1.0 |
+| MSVC / MSBuild / dotnet / Wine / CMake / clang | **not available** |
+
+---
+
+## 1. Verified implemented features
+
+| Area | Evidence (executed) | Result |
+|---|---|---|
+| Dataset validator (`tools/validate_dataset.py`) | `python3 tools/validate_dataset.py --json /tmp/audit_validation.json` | exit 0 — `PASS_WITH_WARNINGS`, **0 errors / 12 warnings** |
+| Dataset inventory | same run | 1 451 images, 26 086 annotation rows (`ball` 25 301, `collision` 785); train 1 269 / valid 122 / test 60 |
+| Validator warnings | same run | 6 × `blank_line`, 6 × `image_without_annotation` (the six unannotated train images, risk R7) |
+| Python test suite (`tests/test_validate_dataset.py`) | `python3 -m unittest discover -s tests -p 'test_*.py'` | **35 tests, OK** |
+| Frozen ball detector (`tools/baseline_detector.py`) | `--eval --split valid` / `--eval --split test`, output to `/tmp` | exit 0; reproduces the committed Phase 4 JSON **bit-for-bit** (`metrics` *and* `per_image`) |
+| Detector headline (valid) | same run | P 0.8455 / R 0.5878 / F1 0.6935 (tp 1319, fp 241, fn 925) |
+| Detector headline (test) | same run | P 0.8262 / R 0.5915 / F1 0.6894 (tp 637, fp 134, fn 440) |
+| Menu module logic (`src/menu/`) | `g++ -std=c++17 -Wall -Wextra -Isrc/menu … tests/menu_state_test.cpp src/menu/{StubGameState,Settings,MenuLogic}.cpp` | compiles with **0 warnings**; **56 checks, 0 failures** |
+| Menu UI translation unit (`src/menu/MainMenu.cpp`) | `g++ -std=c++17 -Wall -Wextra -fsyntax-only -Isrc/menu -Isrc/ImGui src/menu/MainMenu.cpp` | exit 0, no diagnostics — compiles against the repo's `imgui.h` |
+| Python tooling | `python3 -m py_compile tools/*.py tests/*.py` | exit 0 |
+| Documentation set | `git ls-tree` check of 38 referenced paths | all Phase 1–4 reports, metrics JSONs and 11 overlays present |
+
+No code defects were found that block a reliable baseline, so **no source, build-file or test changes were made by this audit.**
+
+## 2. Verified missing / not verified
+
+- **Windows application build — never executed here.** The repository contains **no .NET project**; the only build unit is the MSVC C++ project `src/8 Ball Pool.vcxproj` (toolset v142/v143, Windows SDK 10.0) inside `8 Ball Pool.sln`. `msbuild`, `dotnet`, `cl` and Wine are absent, and a Linux compile of any Windows source stops immediately (e.g. `src/Memory.cpp` → `fatal error: Windows.h: No such file or directory`).
+- **Menu runtime — unverified.** No ImGui/DX9/Win32 window has ever been created here. `src/menu/*.cpp` has **0 references** in the vcxproj, so the module is not part of the application build at all, only of the standalone test build.
+- **Collision detection — non-functional.** 4/72 hits on `valid`, **0/38 on `test`**, measured only, never tuned.
+- **Table surface / cushion / pocket geometry — visual-only.** No ground truth exists for them, so no accuracy figure is claimed.
+- **Wooden (orange) skin — improved but not solved.** F1 0.544 → 0.672 on validation, 0.500 → 0.440 on test, on only 3 test frames / 69 balls.
+- **Deliberately out of scope, not implemented:** overlay rendering, trajectory prediction, game integration, process access, memory reading, injection, hooks, input automation.
+- **Reference application in `src/`** (memory/offsets/overlay/GUI) is untouched and remains reference-only.
+
+## 3. Build and test matrix
+
+| # | Command | Environment | Exit | Result |
+|---|---|---|---|---|
+| 1 | `msbuild "8 Ball Pool.sln" /p:Configuration=Release /p:Platform=x64` | sandbox | 127 | **command not found** — cannot build the app |
+| 2 | `dotnet --info` | sandbox | 127 | **command not found**; no .NET project exists to build |
+| 3 | `g++ … tests/menu_state_test.cpp src/menu/{StubGameState,Settings,MenuLogic}.cpp` | g++ 12.2 | 0 | 0 warnings; binary runs → `56 checks, 0 failures` |
+| 4 | `g++ -fsyntax-only … src/menu/MainMenu.cpp` | g++ 12.2 | 0 | clean |
+| 5 | `g++ -fsyntax-only -Isrc src/Memory.cpp` | g++ 12.2 | 1 | `Windows.h: No such file or directory` (recorded as the platform blocker, not a code defect) |
+| 6 | `python3 -m py_compile tools/*.py tests/*.py` | Python 3.11 | 0 | clean |
+| 7 | `python3 tools/validate_dataset.py --json /tmp/audit_validation.json` | Python 3.11 | 0 | `PASS_WITH_WARNINGS`, 0 errors / 12 warnings |
+| 8 | `python3 -m unittest discover -s tests -p 'test_*.py'` | Python 3.11 | 0 | 35 tests, OK |
+| 9 | `python3 tools/baseline_detector.py --eval --split valid --out /tmp/audit_valid.json` | Python 3.11 | 0 | 25.2 s; matches committed Phase 4 metrics exactly |
+| 10 | `python3 tools/baseline_detector.py --eval --split test --out /tmp/audit_test.json` | Python 3.11 | 0 | 13.0 s; matches committed Phase 4 metrics exactly |
+
+Notes:
+
+- OpenCV **5.1.0** is installed while `tools/requirements.txt` asks for `>=4.8`; the frozen detector nevertheless reproduced the committed numbers exactly, so 5.x is verified in this environment.
+- All audit runs wrote outside the repository (`/tmp`) or were read-only; `git status` was empty after the audit apart from this file.
+
+## 4. Environment limitations and the exact Windows commands
+
+The full application cannot be built or run in this sandbox: it needs Windows, MSVC, the Windows 10 SDK, DirectX 9 headers/libs and the prebuilt `src/D2DOverlay/D2DOverlay.lib`. **No claim is made that the Windows application builds or runs.**
+
+To verify on Windows (Visual Studio 2022 with the **Desktop development with C++** workload and a Windows 10 SDK):
+
+```bat
+:: x64 Native Tools Command Prompt for VS 2022 (or Developer Command Prompt)
+cd <repo>
+msbuild "8 Ball Pool.sln" /t:Build /p:Configuration=Release /p:Platform=x64
+```
+
+- The solution exposes `Debug|Release` × `x64|x86`; `x86` maps to the project's `Win32` platform.
+- Toolsets, verified per configuration in the project file: **v143** for `Debug|Win32` and `Debug|x64`; **v142** for `Release|x64` and `Release|Win32`. Install or retarget v142 if it is missing.
+- Expected first-run risks (unverified, from repo inspection): stale offsets (the project's own notes say they need updating), prebuilt `D2DOverlay.lib` ABI/DX9 linkage, and any ImGui API drift.
+- `src/menu/*.cpp` is **not** in the project file, so building the solution will not exercise the new menu; wiring it in is future work (§6).
+
+### 4.1 Project-file findings (reported, not changed)
+
+Read-only inspection of `src/8 Ball Pool.vcxproj` found the following. All are pre-existing, none could be verified on Linux, and **none were modified** — this file is outside the audit's change scope.
+
+1. **Contradictory configuration metadata.** Two `ProjectConfiguration` entries declare the wrong platform element: `Release|x64` contains `<Platform>Win32</Platform>` and `Release|Win32` contains `<Platform>x64</Platform>`. `Debug|Win32` and `Debug|x64` are consistent. This may confuse Visual Studio/MSBuild project loading or the configuration manager on Windows and is the first thing to check if `Release|x64` misbehaves.
+2. **Source lists are complete.** All 21 `ClCompile` entries and every referenced header/resource exist on disk; nothing is missing. `src/menu/` appears **0** times.
+3. **Prebuilt overlay library.** `src/GUI.cpp` links it with `#pragma comment(lib, "D2DOverlay/D2DOverlay.lib")`; that file is a COFF archive whose single object reports machine type `0x8664` (**x64**), so it matches the `x64` configurations. `src/D2DOverlay.lib` is an identical-size duplicate. The separate root-level `D2DOVERLAY X86/D2DOverlay.lib` is a different, larger archive whose single member reports machine type `0`, so its architecture could not be confirmed here — relevant only if an `x86` build is attempted.
+4. **Subsystem differs by configuration** (`Console` for `Debug|Win32`, `Release|Win32`, `Debug|x64`; `Windows` for `Release|x64`), so console output may only appear in some builds.
+
+## 5. Known limitations carried forward
+
+Unchanged from `Documentation/PROJECT_SUMMARY.md` §Known limitations: split leakage (all splits cut from the same three videos), only `ball` and `collision` labelled, collision detection non-functional, thin wooden-skin evidence (14 valid / 3 test frames), miniclip teal family at F1 ≈ 0.60, menu rendering unverified, no CI.
+
+Reproducibility caveats that remain: the reverted **M4** numbers and the **`felt_min_fill`** numbers are not reproducible from committed artifacts (M4 existed only as untracked `/tmp` JSON; `felt_min_fill` survives only as prose). Do not quote them as measured artifacts.
+
+## 6. Recommended next implementation phase
+
+**Phase 5 — Windows build and menu runtime verification.** This is the largest unverified area and it needs no detector changes:
+
+1. Build `8 Ball Pool.sln` (`Release|x64`) on Windows and record warnings/errors verbatim.
+2. Add `src/menu/*.cpp` to the project (or a second target) and stand up the menu behind the existing `GameState` interface with `StubGameState`, verifying: window renders, Resume/Restart toggle, sound/music toggles persist via `Settings`, version string from `Version.h`, clean quit.
+3. Record what was actually executed, with screenshots/logs; keep the memory/offset/overlay modules read-only.
+
+**Exit criteria:** solution builds on Windows; menu window observed and interacted with; results documented here and in `Phase2/menu_report.md`.
+
+**Not started, and gated:** any detector change. `tools/baseline_detector.py` stays frozen at `d3d254f`; it may only be reopened if (a) a wooden-skin evaluation set of order tens of frames exists, or (b) a named failure mode is demonstrated on named frames with before/after numbers. Collecting that larger wooden set is the highest-value *data* task and the only legitimate route to reopening the wooden-skin question.
+
+## 7. Reproducing this audit
+
+```bash
+python3 tools/validate_dataset.py --json /tmp/audit_validation.json
+python3 -m unittest discover -s tests -p 'test_*.py'
+g++ -std=c++17 -Wall -Wextra -Isrc/menu -o /tmp/menu_state_test \
+    tests/menu_state_test.cpp src/menu/StubGameState.cpp src/menu/Settings.cpp \
+    src/menu/MenuLogic.cpp && /tmp/menu_state_test
+g++ -std=c++17 -Wall -Wextra -fsyntax-only -Isrc/menu -Isrc/ImGui src/menu/MainMenu.cpp
+python3 tools/baseline_detector.py --eval --split valid --out /tmp/audit_valid.json
+python3 tools/baseline_detector.py --eval --split test  --out /tmp/audit_test.json
+git ls-remote --heads origin arena/4bbe6c7c-final   # head should equal local HEAD
+```
