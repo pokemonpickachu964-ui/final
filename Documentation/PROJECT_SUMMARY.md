@@ -6,13 +6,18 @@ numbers beyond the headline figures.
 
 - **Repository:** `pokemonpickachu964-ui/final`
 - **Branch:** `arena/4bbe6c7c-final`
-- **Scope so far:** offline, image-based only. No game connection, no process
-  access, no memory reading, no overlay, no input automation.
+- **Scope of the work added in these phases:** offline, image-based only. The
+  new code (`tools/`, `src/menu/`) and its tests and docs contain no game
+  connection, no process access, no memory reading, no overlay and no input
+  automation.
 - **Classical computer vision only:** no training, no downloaded weights.
 
-The original game-console application in `src/` (memory reading, offsets,
-driver-backed overlay) is **reference material only**. It is never built, run,
-extended, or connected to a game.
+This boundary applies to the **new code and to the menu scope**, not to the
+repository as a whole: `src/` already contains memory-reading and
+offset-driven code (`src/Memory.cpp`, `src/Offsets.h`, `src/GameManager.cpp`)
+that predates this work. That application is **reference material only** — it
+is never built, run, extended, or connected to a game, and none of the new code
+includes or calls it.
 
 ---
 
@@ -28,7 +33,9 @@ extended, or connected to a game.
 ### Detector work is closed
 
 **Phase 4 is the final detector phase.** The detector under
-`tools/baseline_detector.py` is frozen at commit `e8f8c68`.
+`tools/baseline_detector.py` was last changed in commit `d3d254f` (Phase 4) and
+is frozen there; `e8f8c68` is the Phase 4 docs/metrics commit and carries no
+code change (`git diff e8f8c68..HEAD -- tools/` is empty).
 
 No further detector changes are to be made *unless* one of these two conditions
 is met:
@@ -59,9 +66,11 @@ Ball detection, IoU ≥ 0.50, same harness across all phases:
 | M2 Phase 3 final | test | 0.807 | 0.602 | 0.689 |
 | **M3 Phase 4 final** | test | **0.826** | 0.592 | **0.689** |
 
-Collision detection is **measured only and remains non-functional**: 4/72 on
-`valid`, **0/38 on `test`**, unchanged in every configuration. It was never
-tuned, and should not be quoted as a working capability.
+Collision detection is **measured only and remains non-functional**. Hits on
+`valid` progressed 2/72 (M0) → 2/72 (M1) → 3/72 (M2) → **4/72 (M3)**, and stayed
+**0/38 on `test`** in every configuration — those `valid` changes are side
+effects of the table-region work, not collision improvements. The collision code
+itself was never tuned, and this should not be quoted as a working capability.
 
 Table surface, cushion lines and pocket centres are **visual-only** — the
 dataset has no labels for them, so no accuracy figure exists or is claimed.
@@ -78,7 +87,7 @@ appears:
 |---|---|
 | **Improved on validation** | wooden-family F1 0.544 → 0.672; precision 0.462 → 0.855 (14 frames) |
 | **Regressed on test** | wooden-family F1 0.500 → 0.440; recall 0.478 → 0.319 (precision 0.524 → 0.710) |
-| **Under-evidenced** | the test wooden family is **3 frames / 69 balls**; a single detection shifts precision ~1.4 points |
+| **Under-evidenced** | the test wooden family is **3 frames / 69 balls**; a single detection shifts precision ~2.2 points and recall ~1.4 points |
 | **Not solved** | caption glyphs, rail ornamentation and one dead wooden frame still fail; edge-adjacent balls are lost |
 
 Aggregate `test` F1 was unchanged (0.689 → 0.689) at higher precision
@@ -102,9 +111,17 @@ model-gated and cannot touch teal.
 
   It bought recall but lost far more precision on both skins and perturbed teal.
   **Do not retry it without new evidence.**
+  *Not reproducible from committed artifacts:* the M4 run was reverted before
+  any metrics file was added, so no M4 JSON is tracked (`git ls-files` has none).
+  Its figures come from untracked `/tmp/m4_{valid,test}.json`, which are
+  ephemeral; they were verified once but cannot be re-derived from the repository
+  without re-applying the reverted patch.
 - **`felt_min_fill` gate (reverted in Phase 3).** Also reverted on measurement
-  (test F1 0.689 → 0.654, table coverage 59/60 → 53/60) and **not retried** in
-  Phase 4 — no new evidence justified it.
+  and **not retried** in Phase 4 — no new evidence justified it.
+  *Not reproducible from committed artifacts:* the figures (test F1 0.689 →
+  0.654, table coverage 59/60 → 53/60) survive only as prose in
+  `Phase3/ghost_ball_report.md`, which is a prose-only record; no metrics
+  JSON from that experiment is tracked.
 
 ---
 
