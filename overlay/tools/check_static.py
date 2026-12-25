@@ -219,6 +219,122 @@ for f in cs:
 for key, where in sorted(unknown.items()):
     problems.append(f"member {key} is used but not declared in {where[0]}")
 
+# argument counts for calls qualified by one of our own static classes. Overloaded methods and
+# methods with default parameters are skipped, because those are exactly the cases where a static
+# arity test would be wrong.
+def split_top_level(text: str) -> list:
+    """Split a parameter/argument list on commas that are not nested or inside a string."""
+    parts, stack, current, i = [], [], "", 0
+    while i < len(text):
+        c = text[i]
+        next_char = text[i + 1] if i + 1 < len(text) else ""
+
+        if c == '"':
+            current += c
+            i += 1
+            while i < len(text):
+                current += text[i]
+                if text[i] == "\\":
+                    i += 1
+                    if i < len(text):
+                        current += text[i]
+                elif text[i] == '"':
+                    break
+                i += 1
+        elif c in "([{":
+            stack.append(c)
+            current += c
+        elif c == "<" and current and (current[-1].isalnum() or current[-1] in "_>.") and next_char != "=":
+            # A generic argument list, not a comparison: "Count > 0" and "x <= y" must not move
+            # the split point.
+            stack.append("<")
+            current += c
+        elif c == ">":
+            if stack and stack[-1] == "<" and next_char != "=":
+                stack.pop()
+            current += c
+        elif c in ")]}":
+            if stack:
+                stack.pop()
+            current += c
+        elif c == "," and not stack:
+            parts.append(current)
+            current = ""
+        else:
+            current += c
+        i += 1
+    if current.strip():
+        parts.append(current)
+    return parts
+
+
+def paren_body(text: str, open_index: int) -> str:
+    """Text between the parentheses starting at open_index, ignoring parens inside literals."""
+    depth, i = 1, open_index
+    while i < len(text) and depth:
+        c = text[i]
+        if c == '"':
+            i += 1
+            while i < len(text):
+                if text[i] == "\\":
+                    i += 2
+                    continue
+                if text[i] == '"':
+                    break
+                i += 1
+        elif c == "(":
+            depth += 1
+        elif c == ")":
+            depth -= 1
+        i += 1
+    return text[open_index:i - 1]
+
+
+static_arities = {}
+for name, paths in types.items():
+    declared = {}
+    for path in paths:
+        text = pathlib.Path(path).read_text(encoding="utf-8")
+        if f"static class {name}" not in text:
+            continue
+        for match in re.finditer(
+                r"public\s+static\s+(?:async\s+)?[\w<>?,\[\]\.\s]+?\s(\w+)\s*(?:<[^<>()\n]*>)?\s*\(",
+                text):
+            method = match.group(1)
+            params = paren_body(text, match.end())
+            has_default = any("=" in part for part in split_top_level(params))
+            arity = len(split_top_level(params))
+            declared.setdefault(method, set()).add(arity)
+            if has_default:
+                declared[method].add(-1)  # marker: never check this method
+
+    if declared:
+        static_arities[name] = {m: a for m, a in declared.items()}
+
+for f in cs:
+    # Kept unstripped on purpose: split_top_level already understands string literals, whereas
+    # stripping them would leave empty argument slots and make every count wrong.
+    text = f.read_text(encoding="utf-8")
+    for match in re.finditer(r"\b(\w+)\s*\.\s*(\w+)\s*(?:<[^<>()\n]*>)?\s*\(", text):
+        owner, method = match.group(1), match.group(2)
+        methods = static_arities.get(owner)
+        if not methods or method not in methods:
+            continue
+        line_start = text.rfind("\n", 0, match.start()) + 1
+        if text[line_start:match.start()].lstrip().startswith(("//", "*")):
+            continue  # a call inside a comment is prose, not code
+        allowed = methods[method]
+        if -1 in allowed or len(allowed) != 1:
+            continue  # default parameters or overloads: not checkable statically
+        inner = paren_body(text, match.end())
+        if any(":" in part for part in split_top_level(inner)):
+            continue  # named arguments are matched by name, not position
+        got = len(split_top_level(inner))
+        if got not in allowed:
+            problems.append(
+                f"{f}: {owner}.{method} called with {got} argument(s), declared with "
+                f"{sorted(allowed)[0]}")
+
 # test suites wired into the harness
 harness = pathlib.Path("tests/Overlay.Core.Tests/Harness.cs").read_text(encoding="utf-8")
 suites = re.findall(r'\("(\w+)",\s*(\w+)\.Run\)', harness)

@@ -1157,11 +1157,20 @@ cd overlay && python3 tools/check_static.py
 # cs=93 xaml=4 csproj=3 sln=1 namespaces=17 types=167 suites=24 -> static checks: OK
 ```
 
-`check_static.py` gained two classes of check for this feature: every XAML event handler must exist
-*and take the right event-argument type*, and every control name used by a code-behind must be
-declared by an `x:Name` in its own XAML. Both were verified by injecting faults into a copy of the
-tree (a renamed handler, a changed `RoutedEventArgs`, a misspelled `PinLayer`): each was reported.
-The Python suite is untouched and still green (444 tests).
+On Windows, one command does the automated half of the checklist below and prints the other half:
+
+```powershell
+python overlay\tools\verify_windows.py            # --dry-run prints the plan without running it
+```
+
+`check_static.py` gained three classes of check for this feature: every XAML event handler must exist
+*and take the right event-argument type*, every control name used by a code-behind must be declared by
+an `x:Name` in its own XAML, and every call to one of our own static classes must pass the declared
+number of arguments (1 511 call sites; overloads and default parameters are skipped). All three were
+verified by injecting faults into a copy of the tree — a renamed handler, a swapped
+`RoutedEventArgs`, a misspelled `PinLayer`, `TryProjectAll` with 4 of 5 arguments — and each was
+reported, while an optional-parameter call and a call inside a comment correctly stayed silent. The
+Python suite is green (458 tests, 14 of them for `verify_windows.py`).
 
 ### Not verified, and known limitations
 

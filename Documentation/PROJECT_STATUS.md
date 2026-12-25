@@ -1272,7 +1272,9 @@ coordinate means nothing without the frame it was clicked on, and that frame is 
 
 | Check | Command | Result |
 |---|---|---|
-| Python suite (unchanged by this feature) | `python3 -m unittest discover -s tests -p 'test_*.py'` | **444 tests, OK** (33.7 s) |
+| Python suite | `python3 -m unittest discover -s tests -p 'test_*.py'` | **458 tests, OK** (33.1 s) - 444 before the verification script, 14 of them new |
+| Windows verification script, own tests | `python3 -m unittest tests.test_verify_windows` | **14 tests, OK** |
+| Argument-count check (new) | injected faults in a copy of the tree | 3 real faults reported, 2 non-faults correctly silent, 1 511 call sites compared |
 | Static C# review | `cd overlay && python3 tools/check_static.py` | **OK** - `cs=93 xaml=4 csproj=3 sln=1 namespaces=17 types=167 suites=24` |
 | New check: handler signatures | injected fault in a copy of the tree (`RoutedEventArgs` -> `MouseButtonEventArgs`) | reported: `handler ClearCueButton_Click does not take (object sender, RoutedEventArgs e)` |
 | New check: missing handler | injected fault (`SizeChanged="Host_SizeChanged"` -> `"Host_Resized"`) | reported: `handler Host_Resized missing in BallPlacementWindow.xaml.cs` |
@@ -1316,3 +1318,50 @@ Windows checklist in 16.7 exists.
   says where a ball is, not how big it is.
 - **Two balls only.** This is the cue/target pair the request describes; it is not a general
   annotation tool and it is not a replacement for tracking the rest of the table.
+
+### 16.9 Windows verification: attempted here, blocked, and the exact run
+
+The instruction was to build the solution on Windows with the .NET SDK, fix what breaks, and work
+through the UI checklist. **None of that was possible in this environment, and none of it is claimed.**
+The probes, so the blocker is checkable rather than asserted:
+
+| Probe | Output |
+|---|---|
+| `uname -a` / `/etc/os-release` | `Linux e2b.local 6.1.158 ... x86_64` / `Debian GNU/Linux 12 (bookworm)` |
+| `dotnet`, `msbuild`, `csc`, `mcs`, `mono`, `wine` | all `NOT FOUND` |
+| `ls /usr/share/dotnet /usr/lib/dotnet /opt/dotnet` | no such file or directory |
+| `apt-get download dotnet-sdk-8.0` | `E: Couldn't find any package ...` (no Microsoft feed reachable) |
+| `api.github.com/repos/dotnet/sdk/releases/latest` | `tag v10.0.405 | assets: 0` - the SDK is not a release asset |
+| PowerShell 7.4.6 linux tarball (would have bundled Roslyn, enough to compile the core in memory) | `curl` exit 35 at the redirect to `objects.githubusercontent.com` - blocked by the sandbox allowlist |
+| npm `dotnet-sdk-2.0.0-linux` | .NET Core 2.0 SDK: C# 7.3, cannot compile file-scoped namespaces or nullable reference types |
+| pypi `dotnetcore2` 3.1.23 | ".Net Core 3.1 runtime" - a runtime, no compiler |
+
+Even with an SDK, `Overlay.App` cannot build off Windows: `net10.0-windows` plus `UseWPF` is refused
+with NETSDK1100. So the WPF layer - windows, surfaces, host wiring - is **unbuilt and unrun**, and the
+C# suites are **unexecuted**. Every claim in 16.6 about the C# remains a static claim.
+
+Added so the Windows run is one command and its result is auditable:
+
+- **`overlay/tools/verify_windows.py`** - runs `dotnet --list-sdks`, `dotnet build ... -c Release`,
+  `dotnet run --project .../Overlay.Core.Tests.csproj -c Release`, the Python suite and
+  `check_static.py`; fails fast at the first failing step, writes a timestamped log to `%TEMP%` (or
+  `--log PATH`), then prints the eight-step UI checklist with the expected result of each. `--dry-run`
+  prints the plan and touches nothing. Exit codes: 0 pass, 1 a step failed, 2 toolchain missing or not
+  Windows - it refuses to run off Windows rather than pretending.
+- **`tests/test_verify_windows.py`** - 14 tests over the plan, the checklist coverage, the exit codes,
+  the log file and the fail-fast behaviour, using a fake runner so no process is started. Executed
+  here: 14 tests OK.
+- **`check_static.py`: argument-count check** for calls qualified by one of our own static classes.
+  Overloads and default parameters are skipped, because a positional arity test is wrong there. 1 511
+  call sites are compared; verified by injecting faults into a copy of the tree - three real faults
+  were reported (`TryProjectAll` with 4 of 5 arguments, `PixelsToDips` with 1 of 2, `Check.Equal` with
+  2 of 3) and two non-faults stayed silent (an optional-parameter call, a call inside a comment).
+
+The run, from the repository root on Windows:
+
+```
+python overlay/tools/verify_windows.py
+```
+
+Expected: `AUTOMATED RESULT: PASS`, the log path, then the checklist. That log - with a tick or a
+defect beside each of the eight steps - is the missing evidence. This section is not.
