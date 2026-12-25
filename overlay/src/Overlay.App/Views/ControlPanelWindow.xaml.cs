@@ -1,12 +1,16 @@
 using System;
+using System.Linq;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Threading;
 using OverlayAssistant.App.Services;
 using OverlayAssistant.Core.Capture;
 using OverlayAssistant.Core.Detection;
 using OverlayAssistant.Core.Diagnostics;
 using OverlayAssistant.Core.Hotkeys;
+using OverlayAssistant.Core.Tracking;
 
 namespace OverlayAssistant.App.Views;
 
@@ -18,19 +22,31 @@ public partial class ControlPanelWindow : Window
 {
     private const double NudgeStepDips = 16.0;
 
+    private static readonly TimeSpan TrackInterval = TimeSpan.FromMilliseconds(300);
+
     private readonly OverlayHost _host;
     private readonly InMemoryLogSink _log;
     private readonly TableDetectionService _detection;
+    private readonly BallTrackingService _ballTracking;
+    private readonly CancellationTokenSource _trackCancellation = new();
+    private DispatcherTimer? _trackTimer;
+    private bool _trackBusy;
+    private bool _showTrackLabels = true;
     private CancellationTokenSource? _detectionCancellation;
     // Starts suppressed so control events raised inside InitializeComponent cannot
     // overwrite the settings that were just loaded from disk.
     private bool _suppressControlEvents = true;
 
-    public ControlPanelWindow(OverlayHost host, InMemoryLogSink log, TableDetectionService detection)
+    public ControlPanelWindow(
+        OverlayHost host,
+        InMemoryLogSink log,
+        TableDetectionService detection,
+        BallTrackingService ballTracking)
     {
         _host = host ?? throw new ArgumentNullException(nameof(host));
         _log = log ?? throw new ArgumentNullException(nameof(log));
         _detection = detection ?? throw new ArgumentNullException(nameof(detection));
+        _ballTracking = ballTracking ?? throw new ArgumentNullException(nameof(ballTracking));
 
         InitializeComponent();
 
@@ -45,6 +61,9 @@ public partial class ControlPanelWindow : Window
 
         Closed += (_, _) =>
         {
+            StopContinuousTracking();
+            _trackCancellation.Cancel();
+            _trackCancellation.Dispose();
             _detectionCancellation?.Cancel();
             _host.StateChanged -= OnHostStateChanged;
             _host.HotkeysChanged -= OnHotkeysChanged;
@@ -68,6 +87,7 @@ public partial class ControlPanelWindow : Window
         StartStopHotkeyBox.Text = settings.StartStopHotkey;
         StartStopButton.Content = _host.IsRunning ? "Stop overlay" : "Start overlay";
         ShowHideButton.Content = _host.IsOverlayVisible ? "Hide overlay" : "Show overlay";
+        TrackIdsCheck.IsChecked = _showTrackLabels;
     }
 
     private void OnHostStateChanged()
@@ -290,6 +310,181 @@ public partial class ControlPanelWindow : Window
     {
         _detectionCancellation?.Cancel();
         DetectionStatusText.Text = "Cancelling capture/detection...";
+    }
+
+    private async void TrackFrameButton_Click(object sender, RoutedEventArgs e)
+    {
+        await TrackOnceAsync().ConfigureAwait(true);
+    }
+
+    private void TrackContinuousButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_trackTimer is null)
+        {
+            StartContinuousTracking();
+        }
+        else
+        {
+            StopContinuousTracking();
+        }
+    }
+
+    private void ClearBallsButton_Click(object sender, RoutedEventArgs e)
+    {
+        StopContinuousTracking();
+        _host.ClearTracking();
+        _ballTracking.ResetTracking();
+        BallTrackingStatusText.Text = "Tracked balls cleared; the next frame numbers its tracks from 1.";
+        BallTrackingListText.Text = string.Empty;
+    }
+
+    private void TrackIdsCheck_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_suppressControlEvents)
+        {
+            return;
+        }
+
+        _showTrackLabels = TrackIdsCheck.IsChecked == true;
+        _host.SetTrackLabelsVisible(_showTrackLabels);
+    }
+
+    private void StartContinuousTracking()
+    {
+        if (!_ballTracking.IsConfigured)
+        {
+            BallTrackingStatusText.Text = "Ball tracking is not configured: run from a repository " +
+                                          "checkout with Python available, or set OVERLAY_DETECTOR_PYTHON.";
+            return;
+        }
+
+        _trackTimer = new DispatcherTimer { Interval = TrackInterval };
+        _trackTimer.Tick += OnTrackTimerTick;
+        _trackTimer.Start();
+        TrackContinuousButton.Content = "Stop continuous tracking";
+        BallTrackingStatusText.Text = "Continuous tracking started (one capture every 300 ms).";
+    }
+
+    private void StopContinuousTracking()
+    {
+        if (_trackTimer is null)
+        {
+            return;
+        }
+
+        _trackTimer.Stop();
+        _trackTimer.Tick -= OnTrackTimerTick;
+        _trackTimer = null;
+        TrackContinuousButton.Content = "Start continuous tracking";
+    }
+
+    private async void OnTrackTimerTick(object? sender, EventArgs e)
+    {
+        await TrackOnceAsync().ConfigureAwait(true);
+    }
+
+    /// <summary>Captures one frame, tracks it and renders the result. Never runs concurrently.</summary>
+    private async Task TrackOnceAsync()
+    {
+        if (_trackBusy)
+        {
+            return;
+        }
+
+        if (!_ballTracking.IsConfigured)
+        {
+            BallTrackingStatusText.Text = "Ball tracking is not configured: run from a repository " +
+                                          "checkout with Python available, or set OVERLAY_DETECTOR_PYTHON.";
+            return;
+        }
+
+        _trackBusy = true;
+        TrackFrameButton.IsEnabled = false;
+
+        try
+        {
+            var update = await _ballTracking
+                .CaptureAndTrackAsync(_trackCancellation.Token)
+                .ConfigureAwait(true);
+
+            ApplyTrackingUpdate(update);
+        }
+        catch (OperationCanceledException)
+        {
+            StopContinuousTracking();
+            BallTrackingStatusText.Text =
+                "Ball tracking cancelled. The last drawn tracks were kept, not converted to 'no balls'.";
+        }
+        catch (Exception ex)
+        {
+            // A broken run must never leave stale circles looking fresh, but it must also not
+            // claim the table is empty; the previous render is kept and the text says why.
+            StopContinuousTracking();
+            BallTrackingStatusText.Text = $"Ball tracking failed: {ex.Message}";
+        }
+        finally
+        {
+            _trackBusy = false;
+            TrackFrameButton.IsEnabled = true;
+        }
+    }
+
+    private void ApplyTrackingUpdate(BallTrackingUpdate update)
+    {
+        var text = update.Describe();
+
+        if (update.SessionRestarted)
+        {
+            text += " | session restarted: track ids start again at 1";
+        }
+
+        BallTrackingStatusText.Text = text;
+
+        var tracking = update.Tracking;
+
+        if (tracking is null)
+        {
+            // No capture or no tracker run: keep whatever was drawn and say so.
+            BallTrackingListText.Text = "No frame was analysed; the previous ids are unchanged.";
+            return;
+        }
+
+        if (tracking.IsFailure)
+        {
+            // Detection failed: the ids stay valid, so the overlay is left alone on purpose.
+            BallTrackingListText.Text = "Detection failed - ids kept, not aged.";
+            return;
+        }
+
+        if (!tracking.HasTracks)
+        {
+            _host.ClearTracking();
+            BallTrackingListText.Text = "No tracks in this frame (the frame was analysed).";
+            return;
+        }
+
+        var projected = TrackingOverlayGeometry.TryProject(
+            tracking,
+            update.Detection?.Boundary,
+            update.Capture.CapturedBounds,
+            update.Capture.PixelWidth,
+            update.Capture.PixelHeight,
+            _host.OverlayBounds,
+            _host.OverlayDpiScale,
+            out var balls,
+            out var region,
+            out var projectionError);
+
+        if (!projected)
+        {
+            BallTrackingStatusText.Text = $"{text} | not drawn: {projectionError}";
+            return;
+        }
+
+        _host.ShowTracking(balls, region, TrackingOverlayGeometry.DescribeCaption(tracking));
+        BallTrackingListText.Text = string.Join(
+            " | ",
+            balls.Select(ball => ball.Label));
     }
 
     private void Nudge(double deltaX, double deltaY)

@@ -113,6 +113,47 @@
                 </StackPanel>
             </GroupBox>
 
+            <GroupBox Header="Ball detection &amp; tracking" Margin="0,0,0,8">
+                <StackPanel Margin="6">
+                    <TextBlock FontSize="11"
+                               Foreground="#555555"
+                               TextWrapping="Wrap"
+                               Text="Captures the primary monitor, detects balls inside the detected table region and tracks them across frames with stable ids. Each frame is detected by tools/ball_detection.py and the accumulated payloads are tracked by tools/ball_tracking.py. Colour family only - ball numbers are NOT recognised." />
+                    <UniformGrid Columns="2" Margin="0,6,0,0">
+                        <Button x:Name="TrackFrameButton"
+                                Content="Track one frame"
+                                Margin="0,0,4,0"
+                                Padding="6"
+                                Click="TrackFrameButton_Click" />
+                        <Button x:Name="ClearBallsButton"
+                                Content="Clear balls"
+                                Margin="4,0,0,0"
+                                Padding="6"
+                                Click="ClearBallsButton_Click" />
+                    </UniformGrid>
+                    <Button x:Name="TrackContinuousButton"
+                            Content="Start continuous tracking"
+                            Margin="0,6,0,0"
+                            Padding="6"
+                            Click="TrackContinuousButton_Click" />
+                    <CheckBox x:Name="TrackIdsCheck"
+                              Content="Show track IDs"
+                              Margin="0,6,0,0"
+                              Checked="TrackIdsCheck_Changed"
+                              Unchecked="TrackIdsCheck_Changed" />
+                    <TextBlock x:Name="BallTrackingStatusText"
+                               Margin="0,6,0,0"
+                               FontSize="11"
+                               TextWrapping="Wrap"
+                               Text="No ball tracking has run yet." />
+                    <TextBlock x:Name="BallTrackingListText"
+                               Margin="0,4,0,0"
+                               FontSize="11"
+                               TextWrapping="Wrap"
+                               Text="" />
+                </StackPanel>
+            </GroupBox>
+
             <GroupBox Header="Hotkeys" Margin="0,0,0,8">
                 <StackPanel Margin="6">
                     <TextBlock Text="Show / hide overlay" FontSize="11" />

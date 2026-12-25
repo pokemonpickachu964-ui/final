@@ -34,9 +34,9 @@ and still builds only in Visual Studio / MSVC — see `Documentation/PROJECT_STA
 | `overlay/tests/Overlay.Core.Tests` | Console test runner (no NuGet packages, exit code is the result) |
 | `overlay/OverlayAssistant.sln` | Solution for Visual Studio (optional — the CLI commands below are enough) |
 
-The overlay draws a **UI test layer only**: labelled calibration points and a sample outline.
-It does not capture the screen, detect balls, predict shots, read game memory, inject code,
-hook the game or send input.
+The overlay draws a calibration test layer, a detected table boundary (Phase 6) and tracked balls
+with ids (Phase 7). It captures the screen with GDI and calls the Python tools in `tools/`; it does
+**not** read game memory, inject code, hook the game, send input, model physics or predict shots.
 
 ### Prerequisites
 
@@ -64,6 +64,12 @@ dotnet run --project .\overlay\tests\Overlay.Core.Tests\Overlay.Core.Tests.cspro
 ```
 
 The runner prints `RESULT: PASS` and exits `0`, or lists failures and exits `1`.
+
+Without a .NET SDK (e.g. in a Linux container) the C# can only be reviewed statically:
+
+```bash
+cd overlay && python3 tools/check_static.py
+```
 
 ### Run
 
@@ -189,3 +195,125 @@ or white cloth, occluded cushions or HUD overlay regions, monitor selection UI (
 the panel captures the primary monitor), and every Windows-only code path — GDI capture, monitor
 enumeration, mixed-DPI coordinates, child-process control and the amber overlay are **unverified**
 until the checklist in `Documentation/PROJECT_STATUS.md` §9 is executed on Windows.
+
+## Ball detection and tracking (Phase 7)
+
+Ball detection and multi-frame tracking only: no physics, no trajectory prediction, no shot advice,
+no gameplay controls, and still no game memory access, injection or gameplay input.
+
+### How it fits together
+
+| Component | Location | Runs where |
+|---|---|---|
+| Per-frame ball detector (4 cue types, peeling, scoring, debug image, CLI) | `tools/ball_detection.py` | Python 3 + numpy + opencv |
+| Multi-frame tracker (association, ids, tentative/active/lost, region shift) | `tools/ball_tracking.py` | Python 3 (pure stdlib) |
+| Detector tests / tracker tests / shared fixtures | `tests/test_ball_detection.py`, `tests/test_ball_tracking.py`, `tests/ball_scene.py` | Python (73 tests) |
+| Payload parsers, options, clients, session, coordinator, projection | `overlay/src/Overlay.Core/Tracking/` | anywhere a .NET SDK exists |
+| Mint ball layer (`#id` chips + region outline) | `overlay/src/Overlay.App/Rendering/TrackingSurface.cs` | Windows only, **unverified** |
+| Wiring, working directories, defaults | `overlay/src/Overlay.App/Services/BallTrackingService.cs` | Windows only, **unverified** |
+| Static checker (this sandbox has no .NET SDK) | `overlay/tools/check_static.py` | Python 3 |
+
+Detection and tracking are two independent modules: `ball_tracking.py` never reads a pixel and
+`ball_detection.py` never keeps state between frames. Detection runs inside the playable region
+found by `tools/table_detection.py` (Phase 6); no candidate outside that region plus a
+`cushion_margin_frac` margin is ever reported. The shell builds command lines, validates JSON,
+sequences the steps and draws — it never re-implements vision or association.
+
+Ball identity is **colour family only** (`classification = "colour_family_only"`). Ball *numbers*
+are not recognised and the UI never claims them.
+
+### CLIs
+
+```bash
+# per-frame detection
+python3 tools/ball_detection.py --input frame.png --json balls.json --debug-png debug.png
+python3 tools/ball_detection.py --input frame.png --min-confidence 0.5 --max-balls 12
+python3 tools/ball_detection.py --input frame.png --config config.json
+
+# tracking a sequence (either payloads you already have, or frames it should detect itself)
+python3 tools/ball_tracking.py --detections d0.json d1.json d2.json --json tracks.json
+python3 tools/ball_tracking.py --frames f0.png f1.png --min-hits 2
+```
+
+| Exit | Detector `status` | Tracker `status` |
+|---|---|---|
+| 0 | `balls_found` | `tracked` |
+| 2 | `no_balls` | `no_tracks` |
+| 4 | `no_table` | — |
+| 3 | `invalid_input`, `processing_error` | `detection_failed`, `invalid_input` |
+
+Detector JSON: `status`, `found`, `count`, `balls[]` (`cx`, `cy`, `r`, `confidence`,
+`colour_family`, `classification`, `sources`, `metrics`), `boundary` (4 corners or `[]`),
+`table_status`, `table_confidence`, `expected_radius`, `captured_at`, `processed_at`,
+`diagnostics`, `error`.
+
+Tracker JSON: `frames[]`, `final` (`status`, `frame_index`, `timestamp`, `tracks[]` with `track_id`,
+`cx`, `cy`, `r`, `state`, `confidence`, `colour_family`, `hits`, `misses`, `age`, `observed`,
+`velocity`, plus `counts`, `region_shift`, `diagnostics`), `detections[]`.
+
+### Configuration
+
+`tools/ball_detection.py --config config.json` overrides `BallDetectionConfig` keys — the ones you
+are most likely to touch:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `radius_scale` | 0.0148 | Expected ball radius as a fraction of the table's short side |
+| `radius_tol_lo` / `radius_tol_hi` | 0.70 / 1.35 | Accepted radius band (a *prior*, not a hard size) |
+| `min_radius_px` / `max_radius_px` | 3 / 90 | Absolute radius limits |
+| `cushion_margin_frac` | 0.35 | Extra margin around the cloth quad that still counts as playable |
+| `min_confidence` / `max_balls` | 0.35 / 16 | Acceptance threshold and hard cap |
+| `segmentation_sat_min`, `bright_val_min`, `dark_val_delta` | 70, 195, 55 | The colour/brightness/dark cue thresholds |
+| `circularity_min`, `area_fill_lo/hi` | 0.60, 0.45/1.60 | Shape and size gates |
+| `cloth_like_distance`, `felt_val_tolerance` | 26.0, 28 | How aggressively cloth-coloured blobs are suppressed |
+| `peel_enabled`, `peel_min_area_factor`, `peel_dedupe_frac` | true, 1.4, 1.1 | Splitting of touching balls |
+
+`tools/ball_tracking.py --config config.json` (or `--min-hits N`) overrides `TrackerConfig`:
+`gate_radius_mult` 2.5, `min_gate_px`/`max_gate_px` 12/200, `radius_ratio_max` 2.2,
+`min_hits_active` 3, `max_misses_tentative` 1, `max_misses_before_lost` 2, `max_misses_lost` 8,
+`velocity_smoothing` 0.4, `confidence_smoothing` 0.6, `enable_region_shift`, `region_shift_search_px`
+80.0, `region_shift_min_px` 2.0, `min_confidence` 0.0.
+
+The desktop shell reads `OVERLAY_DETECTOR_PYTHON`, `OVERLAY_BALL_MIN_CONFIDENCE`,
+`OVERLAY_BALL_MAX_BALLS` and `OVERLAY_BALL_MIN_HITS` when it builds its default options.
+
+### Tests
+
+```bash
+python3 -m unittest tests.test_ball_detection -v      # 38 tests
+python3 -m unittest tests.test_ball_tracking -v       # 35 tests
+python3 -m unittest discover -s tests -p 'test_*.py'  # 146 tests (Phase 6 + Phase 7)
+g++ -std=c++17 -Wall -Wextra -Isrc/menu -o /tmp/menu_state_test \
+    tests/menu_state_test.cpp src/menu/StubGameState.cpp src/menu/Settings.cpp src/menu/MenuLogic.cpp
+/tmp/menu_state_test                                   # 56 checks, 0 failures
+cd overlay && python3 tools/check_static.py           # C# static review (not a build)
+```
+
+### Using it in the app
+
+1. Make sure `python` with numpy + opencv is on `PATH` (or set `OVERLAY_DETECTOR_PYTHON`).
+2. Put the table on the **primary monitor**, start the overlay, and open the *Ball detection &
+   tracking* group.
+3. **Track one frame** captures a frame, detects balls inside the detected table region and tracks
+   it. Mint circles with `#id` chips appear (solid = active, dim dashed = tentative, grey dashed =
+   lost) inside a mint outline of the playable region, and the calibration test layer hides itself.
+4. **Start continuous tracking** repeats this every 300 ms; ids stay stable because the shell
+   replays the whole payload prefix into the stateless tracker.
+5. **Clear balls** removes the circles and resets the session (ids restart at 1 — the log says so).
+   **Show track IDs** toggles the chips without changing what is tracked.
+6. A capture, detection or tracker failure keeps the previously drawn ids and says so in the status
+   text: it is never shown as "no balls".
+
+### Supported conditions and limitations (from executed tests)
+
+Verified on synthetic fixtures only: every colour family alone and mixed, brightness 0.6–1.4×, six
+cloth colours, frames 320×180–1920×1080, touching balls, a 15-ball rack (16 over-counted, tests
+accept 13–17), 2-frame occlusion, 40 px capture-region jumps and a one-frame 40 px region shift.
+
+Not verified / not supported: any real 8 Ball Pool frame (no real screenshots were available), ball
+numbers or solid/stripe, heavy occlusion (cue stick, HUD, a hand over the balls), a rack counted
+exactly, red balls on strongly lit red cloth (4/5), abrupt direction changes (a new id may be
+issued), rotation/zoom of the capture region, monitor-selection UI, and every Windows-only path —
+GDI capture in the loop, the 300 ms timer, two child processes per frame, the mint overlay layer and
+mixed-DPI circle projection. All of these are **unverified** until the checklist in
+`Documentation/PROJECT_STATUS.md` §10 is executed on Windows.

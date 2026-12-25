@@ -8,6 +8,7 @@ using OverlayAssistant.App.Interop;
 using OverlayAssistant.Core.Diagnostics;
 using OverlayAssistant.Core.Geometry;
 using OverlayAssistant.Core.Settings;
+using OverlayAssistant.Core.Tracking;
 
 namespace OverlayAssistant.App.Views;
 
@@ -23,6 +24,7 @@ public partial class OverlayWindow : Window
     private bool _dragging;
     private PhysicalPoint _dragStartCursor = PhysicalPoint.Zero;
     private PhysicalRect _dragStartBounds = PhysicalRect.Empty;
+    private bool _showTrackLabels = true;
 
     public OverlayWindow(ILogSink log)
     {
@@ -173,20 +175,70 @@ public partial class OverlayWindow : Window
             return;
         }
 
-        Surface.Visibility = Visibility.Collapsed;
         DetectionLayer.Show(overlayPoints, caption, DpiScale);
+        UpdateCalibrationVisibility();
         _log.Info("Detection boundary drawn.", caption);
     }
 
-    /// <summary>Removes the detection boundary and restores the calibration test layer.</summary>
+    /// <summary>Removes the detection boundary; the test layer returns only if nothing else is shown.</summary>
     public void ClearDetection()
     {
         DetectionLayer.Clear();
-        Surface.Visibility = Visibility.Visible;
-        Surface.Refresh(DpiScale);
+        UpdateCalibrationVisibility();
+    }
+
+    /// <summary>
+    /// Shows tracked balls and the playable region they were restricted to. An empty list is
+    /// refused rather than drawn, so a failed detection cannot look like a confirmed ball.
+    /// </summary>
+    public void ShowTracking(
+        IReadOnlyList<OverlayBall> balls,
+        IReadOnlyList<PhysicalPoint> region,
+        string caption)
+    {
+        if (balls is null || balls.Count == 0)
+        {
+            _log.Warn("Ball tracking draw requested without any ball; nothing was drawn.");
+            return;
+        }
+
+        TrackingLayer.Show(balls, region, caption, _showTrackLabels, DpiScale);
+        UpdateCalibrationVisibility();
+        _log.Info("Tracked balls drawn.", caption);
+    }
+
+    /// <summary>Removes the tracked balls; the test layer returns only if nothing else is shown.</summary>
+    public void ClearTracking()
+    {
+        TrackingLayer.Clear();
+        UpdateCalibrationVisibility();
+    }
+
+    /// <summary>Turns the per-ball id chips on or off.</summary>
+    public void SetTrackLabelsVisible(bool visible)
+    {
+        _showTrackLabels = visible;
+        TrackingLayer.SetLabelsVisible(visible);
     }
 
     public bool HasDetectionBoundary => DetectionLayer.HasBoundary;
+
+    public bool HasTrackedBalls => TrackingLayer.HasBalls;
+
+    /// <summary>
+    /// The calibration test layer is a UI fixture, so it is visible only when neither detection nor
+    /// tracking output is on screen - debug visuals never mix with real results.
+    /// </summary>
+    private void UpdateCalibrationVisibility()
+    {
+        var hideFixture = DetectionLayer.HasBoundary || TrackingLayer.HasBalls;
+        Surface.Visibility = hideFixture ? Visibility.Collapsed : Visibility.Visible;
+
+        if (!hideFixture)
+        {
+            Surface.Refresh(DpiScale);
+        }
+    }
 
     public void RefreshSurface()
     {

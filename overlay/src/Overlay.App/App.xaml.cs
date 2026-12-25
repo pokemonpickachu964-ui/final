@@ -49,7 +49,8 @@ public partial class App : Application
             _host = new OverlayHost(settings, _log, store);
 
             var detection = new TableDetectionService(_log);
-            var panel = new ControlPanelWindow(_host, _memoryLog, detection);
+            var ballTracking = new BallTrackingService(_log);
+            var panel = new ControlPanelWindow(_host, _memoryLog, detection, ballTracking);
             MainWindow = panel;
             panel.Show();
 

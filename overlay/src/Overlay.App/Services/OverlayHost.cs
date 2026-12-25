@@ -9,6 +9,7 @@ using OverlayAssistant.Core.Diagnostics;
 using OverlayAssistant.Core.Geometry;
 using OverlayAssistant.Core.Hotkeys;
 using OverlayAssistant.Core.Settings;
+using OverlayAssistant.Core.Tracking;
 
 namespace OverlayAssistant.App.Services;
 
@@ -49,6 +50,9 @@ public sealed class OverlayHost : IDisposable
     /// <summary>Raised when a detection boundary is shown or cleared.</summary>
     public event Action? DetectionChanged;
 
+    /// <summary>Raised when tracked balls are shown or cleared.</summary>
+    public event Action? TrackingChanged;
+
     public event Action? HotkeysChanged;
 
     public IReadOnlyList<HotkeyRegistrationResult> LastHotkeyResults { get; private set; } =
@@ -56,6 +60,9 @@ public sealed class OverlayHost : IDisposable
 
     /// <summary>True while a detection boundary is drawn on the overlay.</summary>
     public bool HasDetection { get; private set; }
+
+    /// <summary>True while tracked balls are drawn on the overlay.</summary>
+    public bool HasTracking { get; private set; }
 
     /// <summary>Physical bounds the overlay currently covers, used to project detections.</summary>
     public PhysicalRect OverlayBounds => Overlay.PhysicalBounds;
@@ -310,6 +317,43 @@ public sealed class OverlayHost : IDisposable
         DetectionChanged?.Invoke();
         StateChanged?.Invoke();
     }
+
+    /// <summary>
+    /// Shows tracked balls that were already projected to overlay DIPs. The overlay is started if
+    /// needed so a live track is visible immediately.
+    /// </summary>
+    public void ShowTracking(
+        IReadOnlyList<OverlayBall> balls,
+        IReadOnlyList<PhysicalPoint> region,
+        string caption)
+    {
+        if (balls is null || balls.Count == 0)
+        {
+            _log.Warn("Tracked balls rejected: nothing was tracked in this frame.");
+            return;
+        }
+
+        if (!IsRunning)
+        {
+            StartOverlay();
+        }
+
+        Overlay.ShowTracking(balls, region, caption);
+        HasTracking = true;
+        TrackingChanged?.Invoke();
+        StateChanged?.Invoke();
+    }
+
+    public void ClearTracking()
+    {
+        Overlay.ClearTracking();
+        HasTracking = false;
+        TrackingChanged?.Invoke();
+        StateChanged?.Invoke();
+    }
+
+    /// <summary>Turns the per-ball id chips on or off; the tracks themselves are unchanged.</summary>
+    public void SetTrackLabelsVisible(bool visible) => Overlay.SetTrackLabelsVisible(visible);
 
     public void Dispose()
     {

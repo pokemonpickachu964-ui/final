@@ -1,0 +1,185 @@
+"""Static checks for the overlay tree.
+
+Run from the overlay directory:
+
+    python3 tools/check_static.py
+
+There is no .NET SDK in the Linux development sandbox, so the C# side is verified statically:
+brace/paren balance, namespaces that are used but do not exist, members that are used but never
+declared, XAML handlers that have no code-behind method, and the test suites wired into the
+hand-rolled harness. This is not a compiler: a successful run is *not* a build.
+"""
+import pathlib, re, sys, xml.etree.ElementTree as ET
+
+root = pathlib.Path(".")
+cs = sorted(root.rglob("*.cs"))
+xaml = sorted(root.rglob("*.xaml"))
+csproj = sorted(root.rglob("*.csproj"))
+sln = sorted(root.rglob("*.sln"))
+props = sorted(root.rglob("*.props"))
+problems = []
+info = []
+
+CRLF = b"\r\n"
+TAB = b"\t"
+
+def strip_literals(text: str) -> str:
+    """Remove string/char literals and comments so brace counting is meaningful."""
+    out = []
+    i = 0
+    n = len(text)
+    while i < n:
+        c = text[i]
+        if c == "/" and i + 1 < n and text[i+1] == "/":
+            while i < n and text[i] != "\n":
+                i += 1
+        elif c == "/" and i + 1 < n and text[i+1] == "*":
+            i += 2
+            while i + 1 < n and not (text[i] == "*" and text[i+1] == "/"):
+                i += 1
+            i += 2
+        elif text.startswith('"""', i):
+            end = text.find('"""', i + 3)
+            i = n if end < 0 else end + 3
+        elif c == "@" and i + 1 < n and text[i + 1] == '"':
+            # Verbatim string: "" is the only escape, and it must not end the literal.
+            i += 2
+            while i < n:
+                if text[i] == '"':
+                    if i + 1 < n and text[i + 1] == '"':
+                        i += 2
+                        continue
+                    i += 1
+                    break
+                i += 1
+        elif c in ('"', "'"):
+            quote = c
+            i += 1
+            while i < n:
+                if text[i] == "\\":
+                    i += 2
+                    continue
+                if text[i] == quote:
+                    i += 1
+                    break
+                i += 1
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
+
+for f in cs + xaml + csproj + props:
+    raw = f.read_bytes()
+    if TAB in raw:
+        problems.append(f"{f}: contains tab characters")
+    for number, line in enumerate(raw.decode("utf-8", "replace").splitlines(), 1):
+        if line != line.rstrip():
+            problems.append(f"{f}:{number}: trailing whitespace")
+
+for f in sln:
+    if f.read_bytes().count(CRLF) == 0:
+        problems.append(f"{f}: solution file should use CRLF")
+
+for f in csproj + xaml + props:
+    try:
+        ET.parse(f)
+    except ET.ParseError as exc:
+        problems.append(f"{f}: XML parse error {exc}")
+
+for f in cs:
+    code = strip_literals(f.read_text(encoding="utf-8"))
+    if code.count("{") != code.count("}"):
+        problems.append(f"{f}: brace mismatch {code.count('{')} vs {code.count('}')}")
+    if code.count("(") != code.count(")"):
+        problems.append(f"{f}: paren mismatch {code.count('(')} vs {code.count(')')}")
+
+ns_files = {}
+types = {}
+for f in cs:
+    text = f.read_text(encoding="utf-8")
+    m = re.search(r"^namespace\s+([\w.]+)\s*;", text, re.M)
+    ns_files.setdefault(m.group(1) if m else "(none)", []).append(f.name)
+    for tm in re.finditer(
+        r"\b(?:public|internal)\s+(?:static\s+|sealed\s+|abstract\s+|readonly\s+|partial\s+)*"
+        r"(?:class|struct|enum|interface|record)\s+(\w+)", text):
+        types.setdefault(tm.group(1), set()).add(str(f))
+
+for f in cs:
+    for using in re.findall(r"^using\s+(OverlayAssistant[\w.]*);", f.read_text(encoding="utf-8"), re.M):
+        if using not in ns_files:
+            problems.append(f"{f}: using unknown namespace {using}")
+
+# XAML handlers and classes
+for f in xaml:
+    text = f.read_text(encoding="utf-8")
+    code_path = f.with_suffix(".xaml.cs")
+    if not code_path.exists():
+        problems.append(f"{f}: no code-behind")
+        continue
+    code_text = code_path.read_text(encoding="utf-8")
+    for handler in re.findall(
+            r'(?<![A-Za-z])(?:Click|Checked|Unchecked|ValueChanged|TextChanged)="(\w+)"', text):
+        if f"{handler}(" not in code_text:
+            problems.append(f"{f}: handler {handler} missing in {code_path.name}")
+    cls = re.search(r'x:Class="([\w.]+)"', text)
+    if cls:
+        ns = cls.group(1).rsplit(".", 1)[0]
+        ctor = cls.group(1).rsplit(".", 1)[1]
+        if f"namespace {ns};" not in code_text:
+            problems.append(f"{f}: namespace {ns} missing in code-behind")
+        if f"class {ctor}" not in code_text:
+            problems.append(f"{f}: class {ctor} missing in code-behind")
+        for name in re.findall(r'x:Name="(\w+)"', text):
+            if re.search(rf"x:Name=\"{name}\"", text) and re.search(rf"\b{name}\b", code_text) is None:
+                info.append(f"{f.name}: x:Name {name} is defined but not referenced in code-behind")
+
+# cross-file member usage for our own types
+object_members = {"Equals", "GetHashCode", "ToString", "GetType", "MemberwiseClone", "ReferenceEquals"}
+member_re = re.compile(r"\b([A-Z]\w+)\.([A-Z]\w*)\b")
+declared_members = {}
+for name, paths in types.items():
+    members = set()
+    for path in paths:
+        text = pathlib.Path(path).read_text(encoding="utf-8")
+        members.update(re.findall(r"\b(\w+)\s*(?:<[^<>()\n]{0,80}>)?\s*(?:\(|\{|=>)", text))
+        members.update(re.findall(r"(?:public|internal|private|protected)\s+[\w<>?,\[\]\.\s]+?\s(\w+)\s*(?:<[^<>()\n]{0,80}>)?\s*(?:\(|\{|=>|;)", text))
+        # constants and static readonly fields
+        members.update(re.findall(r"\bconst\s+[\w<>?\[\]\.]+\s+(\w+)", text))
+        members.update(re.findall(r"\bstatic\s+readonly\s+[\w<>?\[\]\.]+\s+(\w+)", text))
+        # enum members
+        for block in re.findall(r"\benum\s+\w+\s*\{(.*?)\}", text, re.S):
+            members.update(re.findall(r"^\s*(\w+)\s*(?:=|,|$)", block, re.M))
+    declared_members[name] = members
+
+unknown = {}
+for f in cs:
+    text = strip_literals(f.read_text(encoding="utf-8"))
+    for owner, member in member_re.findall(text):
+        if owner in types and member not in declared_members[owner] and member not in object_members:
+            unknown.setdefault(f"{owner}.{member}", []).append(str(f))
+
+for key, where in sorted(unknown.items()):
+    problems.append(f"member {key} is used but not declared in {where[0]}")
+
+# test suites wired into the harness
+harness = pathlib.Path("tests/Overlay.Core.Tests/Harness.cs").read_text(encoding="utf-8")
+suites = re.findall(r'\("(\w+)",\s*(\w+)\.Run\)', harness)
+test_sources = {p: p.read_text(encoding="utf-8") for p in pathlib.Path("tests/Overlay.Core.Tests").glob("*.cs")}
+for label, suite in suites:
+    text = next((t for t in test_sources.values() if f"class {suite}" in t), None)
+    if text is None:
+        problems.append(f"harness references missing suite class {suite}")
+    elif not re.search(rf"class {suite}.*?public static void Run\(\)", text, re.S):
+        problems.append(f"{suite}: no public static Run()")
+
+print(f"cs={len(cs)} xaml={len(xaml)} csproj={len(csproj)} sln={len(sln)} namespaces={len(ns_files)} types={len(types)} suites={len(suites)}")
+if info:
+    print("\nnotes:")
+    for entry in info:
+        print("  -", entry)
+if problems:
+    print("\nPROBLEMS:")
+    for p in problems:
+        print("  -", p)
+    sys.exit(1)
+print("\nstatic checks: OK")

@@ -121,6 +121,11 @@ public static class Program
             ("CaptureRegionResolver", CaptureRegionResolverTests.Run),
             ("TableDetectionCoordinator", TableDetectionCoordinatorTests.Run),
             ("DetectionOverlayGeometry", DetectionOverlayGeometryTests.Run),
+            ("BallDetectionParsing", BallDetectionParsingTests.Run),
+            ("BallDetectorClient", BallDetectorClientTests.Run),
+            ("BallTrackerClient", BallTrackerClientTests.Run),
+            ("BallTrackingCoordinator", BallTrackingCoordinatorTests.Run),
+            ("TrackingOverlayGeometry", TrackingOverlayGeometryTests.Run),
         };
 
         foreach (var suite in suites)
