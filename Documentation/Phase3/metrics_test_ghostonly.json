@@ -1,0 +1,1090 @@
+{
+  "metrics": {
+    "split": "test",
+    "images": 60,
+    "iou_threshold": 0.5,
+    "ball": {
+      "tp": 615,
+      "fp": 125,
+      "fn": 462,
+      "precision": 0.8311,
+      "recall": 0.571,
+      "f1": 0.6769,
+      "mean_iou_of_matches": 0.7576,
+      "gt_total": 1077,
+      "detected_total": 740
+    },
+    "collision": {
+      "evaluated_as": "aim-line endpoint candidate vs ground-truth collision box (centre within 0.5 box size)",
+      "gt_total": 38,
+      "images_with_gt": 38,
+      "hits": 0,
+      "recall_on_images_with_gt": 0.0,
+      "candidate_on_unlabelled_images": 5,
+      "mean_centre_error_px": null,
+      "note": "collision markers are aim-line contact points, not objects; these numbers are a heuristic and are not comparable to ball mAP"
+    },
+    "table": {
+      "images_with_table": 57,
+      "note": "visual-only: the dataset has no table/cushion labels, so no accuracy is computed"
+    },
+    "pockets": {
+      "images_with_six_pockets": 57,
+      "mean_pockets_per_image": 5.7,
+      "note": "visual-only: no pocket labels exist, so no accuracy is computed"
+    },
+    "params": {
+      "felt_models": [
+        {
+          "name": "teal_felt",
+          "hue_min": 70,
+          "hue_max": 100,
+          "sat_min": 40,
+          "val_min": 40
+        }
+      ],
+      "felt_aspect_min": 1.15,
+      "felt_aspect_max": 2.4,
+      "felt_min_area_frac": 0.05,
+      "pocket_max_offset_frac": 0.13,
+      "pocket_max_mean_grey": 80,
+      "ball_radius_scale": 0.0148,
+      "ball_radius_tol_lo": 0.8,
+      "ball_radius_tol_hi": 1.25,
+      "hough_param1": 110,
+      "hough_param2": 24,
+      "hough_min_dist_frac": 0.45,
+      "seg_sat_min": 70,
+      "seg_circularity_min": 0.62,
+      "merge_dist_frac": 0.55,
+      "nms_iou": 0.35,
+      "ghost_contrast_max": 14.0,
+      "ghost_val_max": 130.0,
+      "line_min_len_frac": 0.14,
+      "line_max_gap": 12,
+      "cue_match_radius_mult": 2.2
+    }
+  },
+  "per_image": [
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0001_jpg.rf.26611509b235dd274edb93585cc27153.jpg",
+      "gt_balls": 16,
+      "detected_balls": 9,
+      "ball_tp": 9,
+      "ball_fp": 0,
+      "ball_fn": 7,
+      "gt_collision": 1,
+      "collision_candidate": true,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.44)",
+        "pockets: 5/6 confirmed by a dark blob, 1 from table geometry only",
+        "rejected 5 low-contrast overlay disc(s) as ghost ball"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0007_jpg.rf.770aff5de1886f5f7574e07be6f4b52d.jpg",
+      "gt_balls": 16,
+      "detected_balls": 10,
+      "ball_tp": 9,
+      "ball_fp": 1,
+      "ball_fn": 7,
+      "gt_collision": 1,
+      "collision_candidate": true,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.44)",
+        "pockets: 5/6 confirmed by a dark blob, 1 from table geometry only",
+        "rejected 4 low-contrast overlay disc(s) as ghost ball"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0016_jpg.rf.5d5fa64d22524a747aee3751d9e01846.jpg",
+      "gt_balls": 16,
+      "detected_balls": 13,
+      "ball_tp": 13,
+      "ball_fp": 0,
+      "ball_fn": 3,
+      "gt_collision": 0,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.44)",
+        "pockets: 5/6 confirmed by a dark blob, 1 from table geometry only",
+        "rejected 6 low-contrast overlay disc(s) as ghost ball",
+        "collision candidate skipped: no guideline starts at the cue ball"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0018_jpg.rf.d48448114c4a3b09ebde0477f6c5dd1d.jpg",
+      "gt_balls": 16,
+      "detected_balls": 14,
+      "ball_tp": 14,
+      "ball_fp": 0,
+      "ball_fn": 2,
+      "gt_collision": 0,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.44)",
+        "pockets: 6/6 confirmed by a dark blob, 0 from table geometry only",
+        "rejected 5 low-contrast overlay disc(s) as ghost ball",
+        "collision candidate skipped: no guideline starts at the cue ball"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0031_jpg.rf.a53a48a2bb9c336d483b9015a63b523b.jpg",
+      "gt_balls": 16,
+      "detected_balls": 13,
+      "ball_tp": 13,
+      "ball_fp": 0,
+      "ball_fn": 3,
+      "gt_collision": 1,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.44)",
+        "pockets: 5/6 confirmed by a dark blob, 1 from table geometry only",
+        "rejected 4 low-contrast overlay disc(s) as ghost ball",
+        "collision candidate skipped: no guideline starts at the cue ball"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0033_jpg.rf.ad5b83c926f0006f3069b7bc6905d1f4.jpg",
+      "gt_balls": 16,
+      "detected_balls": 13,
+      "ball_tp": 13,
+      "ball_fp": 0,
+      "ball_fn": 3,
+      "gt_collision": 1,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.44)",
+        "pockets: 5/6 confirmed by a dark blob, 1 from table geometry only",
+        "rejected 4 low-contrast overlay disc(s) as ghost ball",
+        "collision candidate skipped: no guideline starts at the cue ball"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0036_jpg.rf.71873815f83a6e862d5e8dc3165e5dd6.jpg",
+      "gt_balls": 16,
+      "detected_balls": 12,
+      "ball_tp": 9,
+      "ball_fp": 3,
+      "ball_fn": 7,
+      "gt_collision": 1,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.45)",
+        "pockets: 1/6 confirmed by a dark blob, 5 from table geometry only",
+        "rejected 5 low-contrast overlay disc(s) as ghost ball",
+        "collision candidate skipped: no guideline starts at the cue ball"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0043_jpg.rf.e91d2b9b69b6a46211fb43d993ac90b8.jpg",
+      "gt_balls": 16,
+      "detected_balls": 12,
+      "ball_tp": 9,
+      "ball_fp": 3,
+      "ball_fn": 7,
+      "gt_collision": 1,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.45)",
+        "pockets: 1/6 confirmed by a dark blob, 5 from table geometry only",
+        "rejected 5 low-contrast overlay disc(s) as ghost ball",
+        "collision candidate skipped: no guideline starts at the cue ball"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0054_jpg.rf.7907a11885910969e408195cb0feef53.jpg",
+      "gt_balls": 16,
+      "detected_balls": 11,
+      "ball_tp": 9,
+      "ball_fp": 2,
+      "ball_fn": 7,
+      "gt_collision": 1,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.45)",
+        "pockets: 1/6 confirmed by a dark blob, 5 from table geometry only",
+        "rejected 5 low-contrast overlay disc(s) as ghost ball",
+        "collision candidate skipped: no guideline starts at the cue ball"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0060_jpg.rf.fe4b0ca644589ede9e493ce5f4fa22d0.jpg",
+      "gt_balls": 16,
+      "detected_balls": 9,
+      "ball_tp": 9,
+      "ball_fp": 0,
+      "ball_fn": 7,
+      "gt_collision": 0,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.44)",
+        "pockets: 5/6 confirmed by a dark blob, 1 from table geometry only",
+        "rejected 10 low-contrast overlay disc(s) as ghost ball",
+        "collision candidate skipped: no guideline starts at the cue ball"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0065_jpg.rf.ea6176cdf8cd7d6c230001d79a01040f.jpg",
+      "gt_balls": 16,
+      "detected_balls": 9,
+      "ball_tp": 9,
+      "ball_fp": 0,
+      "ball_fn": 7,
+      "gt_collision": 0,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.44)",
+        "pockets: 5/6 confirmed by a dark blob, 1 from table geometry only",
+        "rejected 10 low-contrast overlay disc(s) as ghost ball",
+        "collision candidate skipped: no guideline starts at the cue ball"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0078_jpg.rf.729c2101b043b3ac0b9b0cbb7dc45ea7.jpg",
+      "gt_balls": 26,
+      "detected_balls": 11,
+      "ball_tp": 9,
+      "ball_fp": 2,
+      "ball_fn": 17,
+      "gt_collision": 1,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.45)",
+        "pockets: 2/6 confirmed by a dark blob, 4 from table geometry only",
+        "rejected 6 low-contrast overlay disc(s) as ghost ball",
+        "collision candidate skipped: no guideline starts at the cue ball"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0098_jpg.rf.ebd3865f3f6a9652332569fff2783886.jpg",
+      "gt_balls": 26,
+      "detected_balls": 11,
+      "ball_tp": 11,
+      "ball_fp": 0,
+      "ball_fn": 15,
+      "gt_collision": 0,
+      "collision_candidate": true,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.45)",
+        "pockets: 3/6 confirmed by a dark blob, 3 from table geometry only",
+        "rejected 6 low-contrast overlay disc(s) as ghost ball"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0102_jpg.rf.f247027b1c4f7794ea4c08dee2507ac7.jpg",
+      "gt_balls": 25,
+      "detected_balls": 11,
+      "ball_tp": 11,
+      "ball_fp": 0,
+      "ball_fn": 14,
+      "gt_collision": 0,
+      "collision_candidate": true,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.45)",
+        "pockets: 3/6 confirmed by a dark blob, 3 from table geometry only",
+        "rejected 6 low-contrast overlay disc(s) as ghost ball"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0110_jpg.rf.10c663f05c579fae2a2c091f53454055.jpg",
+      "gt_balls": 25,
+      "detected_balls": 22,
+      "ball_tp": 14,
+      "ball_fp": 8,
+      "ball_fn": 11,
+      "gt_collision": 1,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.45)",
+        "pockets: 3/6 confirmed by a dark blob, 3 from table geometry only",
+        "rejected 9 low-contrast overlay disc(s) as ghost ball",
+        "collision candidate skipped: no guideline starts at the cue ball"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0168_jpg.rf.a3f9af9e0a0811ea6507851e3bfeee88.jpg",
+      "gt_balls": 18,
+      "detected_balls": 10,
+      "ball_tp": 6,
+      "ball_fp": 4,
+      "ball_fn": 12,
+      "gt_collision": 1,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.41)",
+        "pockets: 4/6 confirmed by a dark blob, 2 from table geometry only",
+        "rejected 2 low-contrast overlay disc(s) as ghost ball",
+        "collision candidate skipped: no guideline starts at the cue ball"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0170_jpg.rf.16a300a50cadf7ae6acb5cdc297ccf40.jpg",
+      "gt_balls": 23,
+      "detected_balls": 8,
+      "ball_tp": 7,
+      "ball_fp": 1,
+      "ball_fn": 16,
+      "gt_collision": 0,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.44)",
+        "pockets: 4/6 confirmed by a dark blob, 2 from table geometry only",
+        "rejected 1 low-contrast overlay disc(s) as ghost ball",
+        "collision candidate skipped: no guideline starts at the cue ball"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0173_jpg.rf.cd84aafdd808d3d76666ce2969b22111.jpg",
+      "gt_balls": 23,
+      "detected_balls": 7,
+      "ball_tp": 7,
+      "ball_fp": 0,
+      "ball_fn": 16,
+      "gt_collision": 0,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.45)",
+        "pockets: 4/6 confirmed by a dark blob, 2 from table geometry only",
+        "rejected 4 low-contrast overlay disc(s) as ghost ball",
+        "collision candidate skipped: no guideline starts at the cue ball"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0197_jpg.rf.9e235ae21b06da6409a118895a773355.jpg",
+      "gt_balls": 22,
+      "detected_balls": 14,
+      "ball_tp": 12,
+      "ball_fp": 2,
+      "ball_fn": 10,
+      "gt_collision": 0,
+      "collision_candidate": true,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.45)",
+        "pockets: 3/6 confirmed by a dark blob, 3 from table geometry only",
+        "rejected 4 low-contrast overlay disc(s) as ghost ball"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0472_jpg.rf.59d27b032e3f8634ab0e3d9141e5a31f.jpg",
+      "gt_balls": 19,
+      "detected_balls": 14,
+      "ball_tp": 10,
+      "ball_fp": 4,
+      "ball_fn": 9,
+      "gt_collision": 0,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.43)",
+        "pockets: 6/6 confirmed by a dark blob, 0 from table geometry only",
+        "collision candidate skipped: no guideline starts at the cue ball"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0474_jpg.rf.82fd40e24f9cff2da775052fef3ab977.jpg",
+      "gt_balls": 19,
+      "detected_balls": 16,
+      "ball_tp": 10,
+      "ball_fp": 6,
+      "ball_fn": 9,
+      "gt_collision": 0,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.43)",
+        "pockets: 6/6 confirmed by a dark blob, 0 from table geometry only",
+        "collision candidate skipped: no guideline starts at the cue ball"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0486_jpg.rf.35051b3540e55403577ac7b968921388.jpg",
+      "gt_balls": 19,
+      "detected_balls": 15,
+      "ball_tp": 10,
+      "ball_fp": 5,
+      "ball_fn": 9,
+      "gt_collision": 0,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.43)",
+        "pockets: 6/6 confirmed by a dark blob, 0 from table geometry only",
+        "collision candidate skipped: no guideline starts at the cue ball"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0495_jpg.rf.d2d162456272b1b1187dba52d1a60914.jpg",
+      "gt_balls": 19,
+      "detected_balls": 14,
+      "ball_tp": 10,
+      "ball_fp": 4,
+      "ball_fn": 9,
+      "gt_collision": 1,
+      "collision_candidate": true,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.43)",
+        "pockets: 5/6 confirmed by a dark blob, 1 from table geometry only"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0526_jpg.rf.98875efcc2dec073171aeb8b2e9b507f.jpg",
+      "gt_balls": 18,
+      "detected_balls": 16,
+      "ball_tp": 9,
+      "ball_fp": 7,
+      "ball_fn": 9,
+      "gt_collision": 1,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.43)",
+        "pockets: 6/6 confirmed by a dark blob, 0 from table geometry only",
+        "collision candidate skipped: no guideline starts at the cue ball"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0527_jpg.rf.c9b6143bfddfb9db8b71dbfcf22f6d1d.jpg",
+      "gt_balls": 18,
+      "detected_balls": 16,
+      "ball_tp": 9,
+      "ball_fp": 7,
+      "ball_fn": 9,
+      "gt_collision": 1,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.43)",
+        "pockets: 5/6 confirmed by a dark blob, 1 from table geometry only",
+        "collision candidate skipped: no guideline starts at the cue ball"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0537_jpg.rf.79be154d5986644ff1474aeeed1133c9.jpg",
+      "gt_balls": 18,
+      "detected_balls": 13,
+      "ball_tp": 9,
+      "ball_fp": 4,
+      "ball_fn": 9,
+      "gt_collision": 0,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.43)",
+        "pockets: 6/6 confirmed by a dark blob, 0 from table geometry only",
+        "collision candidate skipped: no guideline starts at the cue ball"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0548_jpg.rf.0e01f921d998d2e3971bd204d8a8b912.jpg",
+      "gt_balls": 18,
+      "detected_balls": 11,
+      "ball_tp": 9,
+      "ball_fp": 2,
+      "ball_fn": 9,
+      "gt_collision": 1,
+      "collision_candidate": true,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.43)",
+        "pockets: 6/6 confirmed by a dark blob, 0 from table geometry only"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0550_jpg.rf.ae2b2b5bc62c5be1ce9b341298ef8edb.jpg",
+      "gt_balls": 18,
+      "detected_balls": 13,
+      "ball_tp": 9,
+      "ball_fp": 4,
+      "ball_fn": 9,
+      "gt_collision": 1,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.43)",
+        "pockets: 5/6 confirmed by a dark blob, 1 from table geometry only",
+        "collision candidate skipped: no guideline starts at the cue ball"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0552_jpg.rf.382ad82e156261a813c40e427c3d59c8.jpg",
+      "gt_balls": 18,
+      "detected_balls": 12,
+      "ball_tp": 9,
+      "ball_fp": 3,
+      "ball_fn": 9,
+      "gt_collision": 1,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.43)",
+        "pockets: 5/6 confirmed by a dark blob, 1 from table geometry only",
+        "collision candidate skipped: no guideline starts at the cue ball"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0560_jpg.rf.3eda88a3bfce34bdb32be71f61c83054.jpg",
+      "gt_balls": 18,
+      "detected_balls": 6,
+      "ball_tp": 6,
+      "ball_fp": 0,
+      "ball_fn": 12,
+      "gt_collision": 1,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.43)",
+        "pockets: 6/6 confirmed by a dark blob, 0 from table geometry only",
+        "rejected 4 low-contrast overlay disc(s) as ghost ball",
+        "collision candidate skipped: no cue ball found"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0563_jpg.rf.ec94f40c5ba7d2b569f256ec7ce713a4.jpg",
+      "gt_balls": 18,
+      "detected_balls": 11,
+      "ball_tp": 8,
+      "ball_fp": 3,
+      "ball_fn": 10,
+      "gt_collision": 0,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.43)",
+        "pockets: 6/6 confirmed by a dark blob, 0 from table geometry only",
+        "collision candidate skipped: no guideline starts at the cue ball"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0571_jpg.rf.38c669892a609b2515f603eb6183d663.jpg",
+      "gt_balls": 18,
+      "detected_balls": 11,
+      "ball_tp": 8,
+      "ball_fp": 3,
+      "ball_fn": 10,
+      "gt_collision": 0,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.43)",
+        "pockets: 6/6 confirmed by a dark blob, 0 from table geometry only",
+        "collision candidate skipped: no guideline starts at the cue ball"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0586_jpg.rf.259b544f70e4a5c7834cd9b0cc3fc87f.jpg",
+      "gt_balls": 17,
+      "detected_balls": 13,
+      "ball_tp": 8,
+      "ball_fp": 5,
+      "ball_fn": 9,
+      "gt_collision": 0,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.43)",
+        "pockets: 5/6 confirmed by a dark blob, 1 from table geometry only",
+        "collision candidate skipped: no guideline starts at the cue ball"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0599_jpg.rf.700ff5b1449dc980cbbb1da6a027a3cb.jpg",
+      "gt_balls": 17,
+      "detected_balls": 13,
+      "ball_tp": 8,
+      "ball_fp": 5,
+      "ball_fn": 9,
+      "gt_collision": 1,
+      "collision_candidate": true,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.43)",
+        "pockets: 6/6 confirmed by a dark blob, 0 from table geometry only"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0600_jpg.rf.e5198f0baab400754a02a2f2ea25a9f3.jpg",
+      "gt_balls": 17,
+      "detected_balls": 12,
+      "ball_tp": 8,
+      "ball_fp": 4,
+      "ball_fn": 9,
+      "gt_collision": 1,
+      "collision_candidate": true,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.43)",
+        "pockets: 6/6 confirmed by a dark blob, 0 from table geometry only"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0613_jpg.rf.3428457ba498dcefa9d7a192c4256341.jpg",
+      "gt_balls": 16,
+      "detected_balls": 8,
+      "ball_tp": 7,
+      "ball_fp": 1,
+      "ball_fn": 9,
+      "gt_collision": 1,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.43)",
+        "pockets: 6/6 confirmed by a dark blob, 0 from table geometry only",
+        "collision candidate skipped: no cue ball found"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0620_jpg.rf.25b25d6993dea8a1ea3502d59aca90d3.jpg",
+      "gt_balls": 17,
+      "detected_balls": 12,
+      "ball_tp": 7,
+      "ball_fp": 5,
+      "ball_fn": 10,
+      "gt_collision": 0,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.43)",
+        "pockets: 5/6 confirmed by a dark blob, 1 from table geometry only",
+        "collision candidate skipped: no guideline starts at the cue ball"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0625_jpg.rf.d5843136e894ebe7d34f65088131d020.jpg",
+      "gt_balls": 17,
+      "detected_balls": 11,
+      "ball_tp": 7,
+      "ball_fp": 4,
+      "ball_fn": 10,
+      "gt_collision": 0,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.43)",
+        "pockets: 6/6 confirmed by a dark blob, 0 from table geometry only",
+        "collision candidate skipped: no guideline starts at the cue ball"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0627_jpg.rf.ec03e3c3d054d2228936ad9792ebd6e3.jpg",
+      "gt_balls": 17,
+      "detected_balls": 11,
+      "ball_tp": 7,
+      "ball_fp": 4,
+      "ball_fn": 10,
+      "gt_collision": 0,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.43)",
+        "pockets: 5/6 confirmed by a dark blob, 1 from table geometry only",
+        "collision candidate skipped: no guideline starts at the cue ball"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0629_jpg.rf.bad0e23bd2466cb07e34507c50d027cd.jpg",
+      "gt_balls": 16,
+      "detected_balls": 11,
+      "ball_tp": 7,
+      "ball_fp": 4,
+      "ball_fn": 9,
+      "gt_collision": 0,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.43)",
+        "pockets: 6/6 confirmed by a dark blob, 0 from table geometry only",
+        "collision candidate skipped: no guideline starts at the cue ball"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0634_jpg.rf.a82731b2c8f73a0960474fc561eb1778.jpg",
+      "gt_balls": 16,
+      "detected_balls": 8,
+      "ball_tp": 7,
+      "ball_fp": 1,
+      "ball_fn": 9,
+      "gt_collision": 0,
+      "collision_candidate": true,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.43)",
+        "pockets: 6/6 confirmed by a dark blob, 0 from table geometry only"
+      ]
+    },
+    {
+      "image": "8-ball-pool-miniclip-game-playing-tactics-_mp4-0648_jpg.rf.4ee67c1c6aaf36402683f73f88c7f45b.jpg",
+      "gt_balls": 16,
+      "detected_balls": 9,
+      "ball_tp": 7,
+      "ball_fp": 2,
+      "ball_fn": 9,
+      "gt_collision": 1,
+      "collision_candidate": true,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.43)",
+        "pockets: 4/6 confirmed by a dark blob, 2 from table geometry only"
+      ]
+    },
+    {
+      "image": "Screen-Recording-2024-07-07-at-2_13_48-AM_mov-0009_jpg.rf.a57457ffb90e5a93a6a56d22d9122865.jpg",
+      "gt_balls": 16,
+      "detected_balls": 16,
+      "ball_tp": 16,
+      "ball_fp": 0,
+      "ball_fn": 0,
+      "gt_collision": 1,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.52)",
+        "pockets: 6/6 confirmed by a dark blob, 0 from table geometry only",
+        "rejected 2 low-contrast overlay disc(s) as ghost ball",
+        "collision candidate skipped: no guideline starts at the cue ball"
+      ]
+    },
+    {
+      "image": "Screen-Recording-2024-07-07-at-2_13_48-AM_mov-0031_jpg.rf.c3a01b33822406f0a3697d05626502ba.jpg",
+      "gt_balls": 16,
+      "detected_balls": 17,
+      "ball_tp": 16,
+      "ball_fp": 1,
+      "ball_fn": 0,
+      "gt_collision": 1,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.52)",
+        "pockets: 6/6 confirmed by a dark blob, 0 from table geometry only",
+        "collision candidate skipped: no guideline starts at the cue ball"
+      ]
+    },
+    {
+      "image": "Screen-Recording-2024-07-07-at-2_13_48-AM_mov-0036_jpg.rf.42a025b9ebecc538433c7d88a16a50e2.jpg",
+      "gt_balls": 16,
+      "detected_balls": 15,
+      "ball_tp": 15,
+      "ball_fp": 0,
+      "ball_fn": 1,
+      "gt_collision": 1,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.52)",
+        "pockets: 5/6 confirmed by a dark blob, 1 from table geometry only",
+        "collision candidate skipped: no guideline starts at the cue ball"
+      ]
+    },
+    {
+      "image": "Screen-Recording-2024-07-07-at-2_13_48-AM_mov-0037_jpg.rf.cad45cac13790c2da0c416797acd1cdd.jpg",
+      "gt_balls": 16,
+      "detected_balls": 15,
+      "ball_tp": 15,
+      "ball_fp": 0,
+      "ball_fn": 1,
+      "gt_collision": 1,
+      "collision_candidate": true,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.52)",
+        "pockets: 5/6 confirmed by a dark blob, 1 from table geometry only"
+      ]
+    },
+    {
+      "image": "Screen-Recording-2024-07-07-at-2_13_48-AM_mov-0040_jpg.rf.c3501f762d41eb61c1f2a6c45273e397.jpg",
+      "gt_balls": 16,
+      "detected_balls": 16,
+      "ball_tp": 16,
+      "ball_fp": 0,
+      "ball_fn": 0,
+      "gt_collision": 1,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.52)",
+        "pockets: 5/6 confirmed by a dark blob, 1 from table geometry only",
+        "collision candidate skipped: no guideline starts at the cue ball"
+      ]
+    },
+    {
+      "image": "Screen-Recording-2024-07-07-at-2_13_48-AM_mov-0050_jpg.rf.2cf9e159eb0f634efeb23a4dabe2b824.jpg",
+      "gt_balls": 16,
+      "detected_balls": 16,
+      "ball_tp": 16,
+      "ball_fp": 0,
+      "ball_fn": 0,
+      "gt_collision": 1,
+      "collision_candidate": true,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.52)",
+        "pockets: 5/6 confirmed by a dark blob, 1 from table geometry only",
+        "rejected 1 low-contrast overlay disc(s) as ghost ball"
+      ]
+    },
+    {
+      "image": "Screen-Recording-2024-07-07-at-2_13_48-AM_mov-0052_jpg.rf.1632ec0ecb059dfc9667011d0b88de21.jpg",
+      "gt_balls": 16,
+      "detected_balls": 16,
+      "ball_tp": 16,
+      "ball_fp": 0,
+      "ball_fn": 0,
+      "gt_collision": 1,
+      "collision_candidate": true,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.52)",
+        "pockets: 5/6 confirmed by a dark blob, 1 from table geometry only",
+        "rejected 1 low-contrast overlay disc(s) as ghost ball"
+      ]
+    },
+    {
+      "image": "Screen-Recording-2024-07-07-at-2_13_48-AM_mov-0064_jpg.rf.dd16fd2428a0d2661517c07bb117e18a.jpg",
+      "gt_balls": 16,
+      "detected_balls": 16,
+      "ball_tp": 16,
+      "ball_fp": 0,
+      "ball_fn": 0,
+      "gt_collision": 1,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.52)",
+        "pockets: 6/6 confirmed by a dark blob, 0 from table geometry only",
+        "rejected 1 low-contrast overlay disc(s) as ghost ball",
+        "collision candidate skipped: no guideline starts at the cue ball"
+      ]
+    },
+    {
+      "image": "Screen-Recording-2024-07-07-at-2_13_48-AM_mov-0067_jpg.rf.30f3ca4c9a4a46c18a92d362fc8dc025.jpg",
+      "gt_balls": 16,
+      "detected_balls": 15,
+      "ball_tp": 15,
+      "ball_fp": 0,
+      "ball_fn": 1,
+      "gt_collision": 1,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.52)",
+        "pockets: 5/6 confirmed by a dark blob, 1 from table geometry only",
+        "rejected 1 low-contrast overlay disc(s) as ghost ball",
+        "collision candidate skipped: no guideline starts at the cue ball"
+      ]
+    },
+    {
+      "image": "Screen-Recording-2024-07-07-at-2_13_48-AM_mov-0083_jpg.rf.6705130c113d2f113b38f5570a3e70cf.jpg",
+      "gt_balls": 16,
+      "detected_balls": 16,
+      "ball_tp": 15,
+      "ball_fp": 1,
+      "ball_fn": 1,
+      "gt_collision": 1,
+      "collision_candidate": true,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.52)",
+        "pockets: 5/6 confirmed by a dark blob, 1 from table geometry only",
+        "rejected 1 low-contrast overlay disc(s) as ghost ball"
+      ]
+    },
+    {
+      "image": "Screen-Recording-2024-07-07-at-2_13_48-AM_mov-0094_jpg.rf.aedc82d67bad7e680d2eb8a097f56b88.jpg",
+      "gt_balls": 16,
+      "detected_balls": 20,
+      "ball_tp": 16,
+      "ball_fp": 4,
+      "ball_fn": 0,
+      "gt_collision": 0,
+      "collision_candidate": true,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.40)",
+        "pockets: 5/6 confirmed by a dark blob, 1 from table geometry only"
+      ]
+    },
+    {
+      "image": "Screen-Recording-2024-07-07-at-2_13_48-AM_mov-0104_jpg.rf.0eab153a9260506176729aac267a6cbd.jpg",
+      "gt_balls": 16,
+      "detected_balls": 15,
+      "ball_tp": 14,
+      "ball_fp": 1,
+      "ball_fn": 2,
+      "gt_collision": 1,
+      "collision_candidate": true,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.52)",
+        "pockets: 5/6 confirmed by a dark blob, 1 from table geometry only"
+      ]
+    },
+    {
+      "image": "Screen-Recording-2024-07-07-at-2_13_48-AM_mov-0124_jpg.rf.5b64003fa81138f1d11d67e9a3656ead.jpg",
+      "gt_balls": 16,
+      "detected_balls": 18,
+      "ball_tp": 16,
+      "ball_fp": 2,
+      "ball_fn": 0,
+      "gt_collision": 1,
+      "collision_candidate": true,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.52)",
+        "pockets: 6/6 confirmed by a dark blob, 0 from table geometry only"
+      ]
+    },
+    {
+      "image": "Screen-Recording-2024-07-07-at-2_13_48-AM_mov-0131_jpg.rf.d399eb602c223bfc10c823d91b4c3f96.jpg",
+      "gt_balls": 16,
+      "detected_balls": 17,
+      "ball_tp": 16,
+      "ball_fp": 1,
+      "ball_fn": 0,
+      "gt_collision": 1,
+      "collision_candidate": true,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.52)",
+        "pockets: 6/6 confirmed by a dark blob, 0 from table geometry only"
+      ]
+    },
+    {
+      "image": "Screen-Recording-2024-07-07-at-2_13_48-AM_mov-0136_jpg.rf.4c55bc6a8b21cef0dfe2f44f59e88a70.jpg",
+      "gt_balls": 16,
+      "detected_balls": 17,
+      "ball_tp": 15,
+      "ball_fp": 2,
+      "ball_fn": 1,
+      "gt_collision": 1,
+      "collision_candidate": true,
+      "collision_hit": false,
+      "pockets": 6,
+      "notes": [
+        "table skin: teal_felt (area 0.52)",
+        "pockets: 5/6 confirmed by a dark blob, 1 from table geometry only"
+      ]
+    },
+    {
+      "image": "THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4-0002_jpg.rf.f7ac076b22b32df42e975f1ce344a710.jpg",
+      "gt_balls": 16,
+      "detected_balls": 0,
+      "ball_tp": 0,
+      "ball_fp": 0,
+      "ball_fn": 16,
+      "gt_collision": 1,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 0,
+      "notes": [
+        "no felt model produced a table-shaped region"
+      ]
+    },
+    {
+      "image": "THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4-0034_jpg.rf.4878e05b27d0a0f6435cb8e7d56d641c.jpg",
+      "gt_balls": 27,
+      "detected_balls": 0,
+      "ball_tp": 0,
+      "ball_fp": 0,
+      "ball_fn": 27,
+      "gt_collision": 1,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 0,
+      "notes": [
+        "no felt model produced a table-shaped region"
+      ]
+    },
+    {
+      "image": "THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4-0053_jpg.rf.35624cf3d3074467a6fe4e964820a0f8.jpg",
+      "gt_balls": 26,
+      "detected_balls": 0,
+      "ball_tp": 0,
+      "ball_fp": 0,
+      "ball_fn": 26,
+      "gt_collision": 1,
+      "collision_candidate": false,
+      "collision_hit": false,
+      "pockets": 0,
+      "notes": [
+        "no felt model produced a table-shaped region"
+      ]
+    }
+  ]
+}
