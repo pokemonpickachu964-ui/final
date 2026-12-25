@@ -13,11 +13,15 @@ import corpus_fixture as fixture  # noqa: E402
 from capture_corpus import (  # noqa: E402
     Corpus,
     CorpusError,
+    accept,
     build_from_capture,
     build_from_spec,
     clean_raw,
     copy_raw,
     base_path,
+    extract_video,
+    is_inside_repository,
+    purge,
     relative_root,
     scan_frames,
     sha256_file,
@@ -279,6 +283,36 @@ class VerifyTests(unittest.TestCase):
             self.assertEqual(sha256_file(path), hashlib.sha256(b"abc" * 1000).hexdigest())
 
 
+class _PayloadCorpusTests(unittest.TestCase):
+    pass
+
+
+class PayloadOnlyVerifyTests(unittest.TestCase):
+    def test_payload_paths_resolve_against_the_corpus_root(self):
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "synthetic"
+            (folder / "payloads").mkdir(parents=True)
+            (folder / "payloads" / "s1.jsonl").write_text(
+                json.dumps({"frame_index": 0, "tracking": {"status": "tracked", "tracks": []}}) + "\n",
+                encoding="utf-8")
+            document = {
+                "format": "capture-corpus", "version": 1, "name": "payloads",
+                "provenance": "synthetic", "root": ".", "source": {}, "raw_policy": {},
+                "sequences": [{"id": "s1", "split": "dev", "scenario": [], "frames": [],
+                               "payloads": "payloads/s1.jsonl"}],
+            }
+            corpus = Corpus.from_dict(document)
+            corpus_file = folder / "corpus.json"
+            corpus_file.write_text(json.dumps(document), encoding="utf-8")
+            report = verify(corpus, base_path(corpus, corpus_file))
+            (folder / "payloads" / "s1.jsonl").unlink()
+            missing = verify(corpus, base_path(corpus, corpus_file))
+        self.assertTrue(report["ok"], report["problems"])
+        self.assertEqual(report["checked"], 1)
+        self.assertEqual(missing["missing"], 0)
+        self.assertFalse(missing["ok"])
+
+
 class RootTests(unittest.TestCase):
     def test_relative_root_is_portable(self):
         with TemporaryDirectory() as tmp:
@@ -381,3 +415,307 @@ class RealCorpusTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def _write_video(path: Path, frames: int = 30, fps: float = 10.0,
+                 size: tuple[int, int] = (64, 48)) -> Path:
+    """A container to decode, not footage: a colour ramp with a moving square."""
+    import cv2
+    import numpy as np
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    writer = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), fps, size)
+    for index in range(frames):
+        frame = np.full((size[1], size[0], 3), (index * 8) % 255, np.uint8)
+        x = 2 + index % max(1, size[0] - 12)
+        cv2.rectangle(frame, (x, 10), (x + 8, 18), (255, 255, 255), -1)
+        writer.write(frame)
+    writer.release()
+    return path
+
+
+class VideoIntakeTests(unittest.TestCase):
+    def test_extraction_writes_frames_and_metadata(self):
+        with TemporaryDirectory() as tmp:
+            video = _write_video(Path(tmp) / "rec.mp4", frames=20, fps=10.0)
+            frames_dir = Path(tmp) / "frames"
+            metadata = extract_video(video, frames_dir, step=2, recording="rec-1",
+                                     licence="self-recorded", permission="operator",
+                                     retain_until="2026-12-31", allow_delete=True)
+            self.assertEqual(metadata["frame_stride"], 2)
+            self.assertEqual(metadata["fps"], 10.0)
+            self.assertEqual(metadata["sampled_fps"], 5.0)
+            self.assertEqual(metadata["duration_s"], 2.0)
+            self.assertEqual(metadata["resolution"], [64, 48])
+            self.assertEqual(metadata["frames_written"], 10)
+            self.assertEqual(len(list(frames_dir.glob("frame_*.png"))), 10)
+            self.assertTrue((frames_dir / "capture.json").is_file())
+            self.assertFalse(metadata["frames_inside_repository"])
+            self.assertTrue(metadata["retention"]["allow_delete"])
+            self.assertEqual(metadata["source_video_sha256"], sha256_file(video))
+
+    def test_fps_override_wins_over_the_container(self):
+        with TemporaryDirectory() as tmp:
+            video = _write_video(Path(tmp) / "rec.mp4", frames=10, fps=10.0)
+            metadata = extract_video(video, Path(tmp) / "f", fps_override=30.0)
+        self.assertEqual(metadata["fps"], 30.0)
+        self.assertEqual(metadata["sampled_fps"], 30.0)
+
+    def test_max_frames_stops_the_extraction(self):
+        with TemporaryDirectory() as tmp:
+            video = _write_video(Path(tmp) / "rec.mp4", frames=30)
+            metadata = extract_video(video, Path(tmp) / "f", max_frames=4)
+        self.assertEqual(metadata["frames_written"], 4)
+
+    def test_step_must_be_positive(self):
+        with TemporaryDirectory() as tmp:
+            video = _write_video(Path(tmp) / "rec.mp4", frames=5)
+            with self.assertRaises(CorpusError):
+                extract_video(video, Path(tmp) / "f", step=0)
+
+    def test_a_non_video_file_is_rejected(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "notes.mp4"
+            path.write_text("not a video")
+            with self.assertRaises(CorpusError):
+                extract_video(path, Path(tmp) / "f")
+
+    def test_frames_inside_the_repository_are_flagged(self):
+        self.assertTrue(is_inside_repository(Path(__file__).resolve().parent))
+        self.assertFalse(is_inside_repository("/tmp"))
+
+    def test_the_cli_builds_a_corpus_from_a_video(self):
+        import contextlib
+        import io
+
+        from capture_corpus import main
+
+        with TemporaryDirectory() as tmp:
+            video = _write_video(Path(tmp) / "rec.mp4", frames=20)
+            frames_dir = Path(tmp) / "frames"
+            corpus_path = Path(tmp) / "docs" / "corpus.json"
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = main(["build", "--from-video", str(video), "--frames-dir", str(frames_dir),
+                             "--recording", "rec-7", "--split", "dev", "--step", "2",
+                             "--licence", "self", "--permission", "operator",
+                             "--allow-delete", "--out", str(corpus_path)])
+            self.assertEqual(code, 0)
+            corpus = Corpus.from_dict(json.loads(corpus_path.read_text()))
+        self.assertEqual(corpus.sequences[0].recording, "rec-7")
+        self.assertEqual(corpus.source["permission"], "operator")
+        self.assertEqual(corpus.sequences[0].capture["sampled_fps"], 5.0)
+
+
+def _acceptable_corpus(tmp: str, **overrides) -> tuple:
+    """A corpus that passes every acceptance check, with hooks to break one thing.
+
+    Eight windows (four dev, four holdout) from eight named recordings, so the label requirement
+    (>= 3 breaks and >= 8 shots) can be met; each window is four tiny PNGs.
+    """
+    sequences = []
+    root = None
+    for index in range(8):
+        folder = Path(tmp) / f"frames-{index}"
+        fixture.write_frames(folder, count=4)
+        split = overrides.get("split", "dev" if index < 4 else "holdout")
+        built = build_from_capture(folder, split=split, recording=f"rec-{index + 1}")
+        sequences.extend(built.sequences)
+        root = root or folder
+    corpus = build_from_capture(Path(tmp) / "frames-0", split="dev", recording="rec-1")
+    corpus.sequences = tuple(sequences)
+    corpus.source.update({
+        "license": overrides.get("license", "self-recorded by the operator"),
+        "permission": overrides.get("permission", "operator"),
+        "retention": overrides.get("retention", {"delete_after": "2026-12-31",
+                                                "allow_delete": True}),
+    })
+    for sequence in corpus.sequences:
+        sequence.capture["fps"] = 30.0
+        sequence.capture["sampled_fps"] = 30.0
+        sequence.capture["duration_s"] = overrides.get("duration_s", 240.0)
+        sequence.capture["resolution"] = [640, 480]
+        if overrides.get("drop_recordings"):
+            sequence.recording = None
+    return corpus, root
+
+
+def _enough_labels(corpus, shots: int = 8, breaks: int = 3) -> dict:
+    import corpus_fixture
+
+    statuses = {}
+    for index, sequence in enumerate(corpus.sequences):
+        if index < shots:
+            statuses[sequence.id] = {
+                "status": "shot", "onset_frame": 1, "onset_tolerance": 0,
+                "notes": "a break" if index < breaks else "an ordinary shot"}
+        else:
+            statuses[sequence.id] = {"status": "no_event", "notes": "quiet"}
+    return corpus_fixture.labels_for(corpus, statuses)
+
+
+class AcceptanceTests(unittest.TestCase):
+    def test_a_complete_recording_is_accepted(self):
+        with TemporaryDirectory() as tmp:
+            corpus, _ = _acceptable_corpus(tmp)
+            report = accept(corpus, None, _enough_labels(corpus))
+        self.assertTrue(report["accepted"], report["failing"])
+        self.assertEqual({check["status"] for check in report["checks"]}, {"pass"})
+
+    def test_short_capture_fails_the_duration_requirement(self):
+        with TemporaryDirectory() as tmp:
+            corpus, _ = _acceptable_corpus(tmp, duration_s=12.0)
+            report = accept(corpus, None, _enough_labels(corpus))
+        self.assertFalse(report["accepted"])
+        self.assertIn("duration", report["failing"])
+
+    def test_missing_permission_fails(self):
+        with TemporaryDirectory() as tmp:
+            corpus, _ = _acceptable_corpus(tmp, permission="", license="")
+            report = accept(corpus, None, _enough_labels(corpus))
+        self.assertIn("permission", report["failing"])
+
+    def test_missing_retention_fails(self):
+        with TemporaryDirectory() as tmp:
+            corpus, _ = _acceptable_corpus(tmp, retention={})
+            report = accept(corpus, None, _enough_labels(corpus))
+        self.assertIn("retention", report["failing"])
+
+    def test_a_single_split_fails(self):
+        with TemporaryDirectory() as tmp:
+            corpus, _ = _acceptable_corpus(tmp)
+            corpus.sequences = tuple(sequence for sequence in corpus.sequences
+                                     if sequence.split == "dev")
+            report = accept(corpus, None, _enough_labels(corpus))
+        self.assertIn("split", report["failing"])
+
+    def test_frames_inside_the_repository_fail(self):
+        repo = Path(__file__).resolve().parent.parent
+        with TemporaryDirectory() as tmp:
+            corpus, _ = _acceptable_corpus(tmp)
+            labels = _enough_labels(corpus)
+            outside = accept(corpus, None, labels)
+            self.assertNotIn("outside_repository", outside["failing"])
+            # A corpus whose root resolves into the checkout is refused, without writing there.
+            corpus.root = ".."
+            inside = accept(corpus, repo / "Documentation" / "not-a-real-corpus.json", labels)
+        self.assertIn("outside_repository", inside["failing"])
+
+    def test_too_few_shots_fails(self):
+        with TemporaryDirectory() as tmp:
+            corpus, _ = _acceptable_corpus(tmp)
+            report = accept(corpus, None, _enough_labels(corpus, shots=2, breaks=1))
+        self.assertIn("labels", report["failing"])
+
+    def test_unknown_labels_are_not_a_pass(self):
+        with TemporaryDirectory() as tmp:
+            corpus, _ = _acceptable_corpus(tmp)
+            report = accept(corpus, None, None)
+        self.assertIn("labels", report["failing"])
+        self.assertEqual(
+            next(check["status"] for check in report["checks"] if check["id"] == "labels"),
+            "unknown")
+
+    def test_missing_recordings_fail(self):
+        with TemporaryDirectory() as tmp:
+            corpus, _ = _acceptable_corpus(tmp, drop_recordings=True)
+            report = accept(corpus, None, _enough_labels(corpus))
+        self.assertIn("recording", report["failing"])
+
+    def test_synthetic_corpora_are_never_accepted(self):
+        with TemporaryDirectory() as tmp:
+            corpus, _ = _acceptable_corpus(tmp)
+            corpus.provenance = "synthetic"
+            report = accept(corpus, None, _enough_labels(corpus))
+        self.assertIn("provenance", report["failing"])
+
+    def test_the_cli_exits_non_zero_when_not_accepted(self):
+        import contextlib
+        import io
+
+        from capture_corpus import main
+
+        with TemporaryDirectory() as tmp:
+            corpus, _ = _acceptable_corpus(tmp, duration_s=5.0)
+            path = Path(tmp) / "corpus.json"
+            path.write_text(json.dumps(corpus.as_dict()), encoding="utf-8")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = main(["accept", "--corpus", str(path)])
+        self.assertEqual(code, 1)
+        self.assertIn("NOT ACCEPTED", out.getvalue())
+
+
+class PurgeTests(unittest.TestCase):
+    def _corpus(self, tmp: str, allow_delete: bool = True):
+        root = Path(tmp) / "frames"
+        fixture.write_frames(root, count=4)
+        (root / "keep-me.txt").write_text("stray file")
+        corpus = build_from_capture(root)
+        corpus.source["retention"] = {"delete_after": "2026-12-31", "allow_delete": allow_delete}
+        return corpus, root
+
+    def test_purge_needs_confirmation(self):
+        with TemporaryDirectory() as tmp:
+            corpus, root = self._corpus(tmp)
+            with self.assertRaises(CorpusError):
+                purge(corpus, None, confirmed=False)
+            self.assertTrue(any(root.iterdir()))
+
+    def test_purge_refuses_when_retention_forbids_it(self):
+        with TemporaryDirectory() as tmp:
+            corpus, root = self._corpus(tmp, allow_delete=False)
+            with self.assertRaises(CorpusError):
+                purge(corpus, None, confirmed=True)
+            self.assertEqual(len(list(root.glob("frame_*.png"))), 4)
+
+    def test_purge_removes_only_the_listed_frames(self):
+        with TemporaryDirectory() as tmp:
+            corpus, root = self._corpus(tmp)
+            report = purge(corpus, None, confirmed=True)
+            self.assertEqual(report["removed"], 4)
+            self.assertEqual(report["kept"], [str((root / "keep-me.txt").resolve())])
+            self.assertFalse((root / "capture.json").exists())
+            self.assertEqual(len(list(root.glob("frame_*.png"))), 0)
+
+    def test_purge_refuses_a_directory_inside_the_repository(self):
+        repo = Path(__file__).resolve().parent.parent
+        with TemporaryDirectory() as tmp:
+            corpus, root = self._corpus(tmp)
+            # Point the corpus at a path inside the checkout without writing anything there.
+            corpus.root = ".."
+            corpus_file = repo / "Documentation" / "not-a-real-corpus.json"
+            self.assertTrue(any(root.iterdir()))
+            with self.assertRaises(CorpusError) as caught:
+                purge(corpus, corpus_file, confirmed=True)
+            self.assertIn("inside the repository", str(caught.exception))
+            self.assertEqual(len(list(root.glob("frame_*.png"))), 4)
+
+
+class RecordingIdTests(unittest.TestCase):
+    def test_rows_are_grouped_by_recording(self):
+        from evaluate_events import evaluate
+        import corpus_fixture
+
+        with TemporaryDirectory() as tmp:
+            corpus = fixture.build_corpus(Path(tmp) / "frames", sequences=[
+                {"id": "a1", "range": [0, 5], "split": "dev", "scenario": ["aiming"]},
+                {"id": "a2", "range": [6, 11], "split": "dev", "scenario": ["aiming"]},
+            ])
+            corpus.sequences[0].recording = "rec-A"
+            corpus.sequences[1].recording = "rec-B"
+            labels = corpus_fixture.labels_for(corpus, {
+                "a1": {"status": "no_event"},
+                "a2": {"status": "no_event"},
+            })
+            corpus_fixture.write_run(Path(tmp) / "run", corpus, {
+                "a1": corpus_fixture.detection("no_event"),
+                "a2": corpus_fixture.detection("shot_likely",
+                                               [corpus_fixture.event(1)]),
+            })
+            report = evaluate(corpus, labels,
+                              __import__("evaluate_events").load_run(Path(tmp) / "run"))
+        self.assertEqual(sorted(report["per_recording"]), ["rec-A", "rec-B"])
+        self.assertEqual(report["per_recording"]["rec-A"]["shot_claim"]["fp"], 0)
+        self.assertEqual(report["per_recording"]["rec-B"]["shot_claim"]["false_positive_rate"], 1.0)
+        self.assertEqual(corpus.totals()["recordings"], ["rec-A", "rec-B"])

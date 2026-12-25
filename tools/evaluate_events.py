@@ -198,6 +198,7 @@ def score_sequence(sequence: Any, label: dict[str, Any], detection: dict[str, An
     return {
         "sequence_id": sequence.id,
         "split": sequence.split,
+        "recording": getattr(sequence, "recording", None),
         "scenario": list(sequence.scenario),
         "expected_label": expected_label,
         "expected": expected,
@@ -385,6 +386,7 @@ def evaluate(corpus: Any, labels: dict[str, Any], run: dict[str, Any],
         "overall": overall,
         "clean_only": summarise(clean, tolerance),
         "per_split": _group(rows, "split", tolerance),
+        "per_recording": _group(rows, "recording", tolerance),
         "per_scenario": _group(rows, "scenario", tolerance),
         "sequences": rows,
         "privacy": {
@@ -409,7 +411,8 @@ def _add_milliseconds(report: dict[str, Any], fps: float | None) -> None:
         return
     scale = 1000.0 / fps
     for bucket in [report["overall"], report["clean_only"],
-                   *report["per_split"].values(), *report["per_scenario"].values()]:
+                   *report["per_split"].values(), *report["per_recording"].values(),
+                   *report["per_scenario"].values()]:
         timing = bucket.get("timing")
         if not timing:
             continue
@@ -469,6 +472,11 @@ def render_text(report: dict[str, Any]) -> str:
         for item in overall["ambiguous"]:
             lines.append(f"  ambiguous {item['sequence_id']}: detector said {item['predicted']} "
                          f"({item['events']} event(s))")
+    for recording, bucket in report["per_recording"].items():
+        lines.append(f"recording {recording}: accuracy {_fmt(bucket['sequence_accuracy'])}, "
+                     f"shot precision {_fmt(bucket['shot_claim']['precision'])}, "
+                     f"recall {_fmt(bucket['shot_claim']['recall'])}, "
+                     f"FPR {_fmt(bucket['shot_claim']['false_positive_rate'])}")
     for split, bucket in report["per_split"].items():
         lines.append(f"split {split}: accuracy {_fmt(bucket['sequence_accuracy'])}, "
                      f"shot precision {_fmt(bucket['shot_claim']['precision'])}, "
@@ -567,6 +575,18 @@ def render_markdown(title: str, reports: Sequence[dict[str, Any]]) -> str:
         lines.append("|---|---|---|---|---|---|---|")
         for split, bucket in report["per_split"].items():
             lines.append(f"| {split} | {bucket['sequences']} | {_fmt(bucket['sequence_accuracy'])} | "
+                         f"{_fmt(bucket['shot_claim']['precision'])} | "
+                         f"{_fmt(bucket['shot_claim']['recall'])} | "
+                         f"{_fmt(bucket['shot_claim']['false_positive_rate'])} | "
+                         f"{bucket['abstentions']} |")
+        lines.append("")
+        lines.append("### Per recording")
+        lines.append("")
+        lines.append("| recording | sequences | accuracy | shot precision | shot recall | FPR | abstentions |")
+        lines.append("|---|---|---|---|---|---|---|")
+        for recording, bucket in report["per_recording"].items():
+            lines.append(f"| {recording} | {bucket['sequences']} | "
+                         f"{_fmt(bucket['sequence_accuracy'])} | "
                          f"{_fmt(bucket['shot_claim']['precision'])} | "
                          f"{_fmt(bucket['shot_claim']['recall'])} | "
                          f"{_fmt(bucket['shot_claim']['false_positive_rate'])} | "

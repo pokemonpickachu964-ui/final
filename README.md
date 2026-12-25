@@ -882,3 +882,147 @@ ambiguous exclusion, timing tolerance, damaged sequences, grouping, refusals, de
   reported separately so the choice is visible.
 - Only the `shot_likely` path was exercised by synthetic positives; real positives remain untested.
 - Windows/.NET code is unchanged in this phase and stays **unverified** (no SDK here).
+
+---
+
+## Phase 11 — validating on continuous real captures (blocked on data)
+
+This phase was asked to measure shot-event detection on **continuous, permitted gameplay
+recordings** with real strikes in them. **No such recording exists in this environment and none was
+invented.** The detector, its defaults and every Phase 10 number are unchanged; what this phase adds
+is the intake and acceptance tooling a real recording needs, the evidence that the existing corpus
+fails the capture requirements, and a re-verified baseline.
+
+### The footage search, and why it came up empty
+
+| Source | Result |
+|---|---|
+| This repository | No video file of any kind (`*.mp4`, `*.mov`, `*.avi`, `*.mkv`, `*.webm`, `*.gif`): none found. The only real footage is the Roboflow **JPEG export** already used in Phase 10. |
+| That export | Edited highlight reel, a skin-preview screen recording and an edited break video; no fps, no sampling stride, no strike inside one stable scene (Phase 10 §14.5). Its frames are also *inside* the repository, which the capture requirements forbid for raw footage. |
+| Network | This sandbox reaches package and git hosts only. Third-party gameplay clips are not licensed for reuse by me, and claiming permission I cannot verify would be fabrication. |
+| Direct capture | The sandbox has no display and no game; it cannot record gameplay at all. |
+
+So the six requirements from `PROJECT_STATUS.md` §14.7 (continuous, unedited, ≥ 3 min, stated fps and
+resolution, ≥ 3 breaks + ≥ 5 shots, permission, second recording for holdout) are still unmet, and
+**no precision, recall or timing number for real strikes is claimed anywhere in this repository.**
+
+### What the phase did deliver
+
+1. **A recording intake** — `capture_corpus.py build --from-video FILE --frames-dir DIR`. It decodes
+   a recording to PNG frames under a directory the operator names, records the container's frame
+   rate, the sampled rate, the stride, the duration, resolution, the source video's SHA-256, the
+   licence, the permission, and a retention decision. It is the only path in this toolchain that
+   turns footage into files, and it never writes into the repository by default.
+2. **An acceptance gate** — `capture_corpus.py accept --corpus … [--labels …]`. Eleven checks, each
+   `pass` / `fail` / `unknown`, exit code 1 unless every one passes: structural validity, real
+   provenance, stated capture rate, stated resolution, ≥ 180 s of capture, recorded permission or
+   licence, frames outside the repository, recorded retention, both dev and holdout windows, a
+   recording id per window, and labels carrying ≥ 3 breaks and ≥ 8 shots. An `unknown` is not a pass.
+3. **Retention that can actually delete** — `capture_corpus.py purge --corpus … --yes` removes
+   exactly the frames the corpus lists, only when the corpus records `retention.allow_delete`, and
+   refuses a directory inside the repository. Stray files in the operator's directory are kept.
+4. **Per-recording reporting** — the evaluator now groups by `recording` as well as by split and
+   scenario, so a multi-recording dev/holdout study reports per recording.
+5. **A verification fix** — `verify` now resolves payload-only paths against the corpus root; the
+   synthetic corpus previously reported its payloads as missing (a Phase 10 defect, no metric
+   affected).
+
+### The gate applied to what we already have
+
+Running the Phase 10 corpora through `accept` shows exactly why they cannot stand in for a real
+validation recording (full output in `Documentation/Phase11/acceptance_phase10_real.json`):
+
+| Requirement | `real_captures_v1` |
+|---|---|
+| structural validity | pass |
+| real capture data | pass |
+| capture rate stated | **unknown** (the export records no fps) |
+| resolution stated | pass (1216×684) |
+| ≥ 180 s of capture | **unknown** (no duration) |
+| permission or licence | pass (CC BY 4.0) |
+| frames outside the repository | **fail** (the export lives in the checkout) |
+| retention recorded | **unknown** |
+| dev and holdout windows | pass |
+| a recording id per window | **fail** |
+| ≥ 3 breaks and ≥ 8 shots labelled | **fail** (0 shot labels) |
+
+That is the blocker in one table: the corpus is real, but it is edited, small, of unknown frame
+rate, stored in the repository, and contains no labelled strike.
+
+### Baseline preserved and re-verified (`Documentation/Phase11/baseline_reproduction.json`)
+
+| Check | Result |
+|---|---|
+| `real_captures_v1` frame hashes | 100 checked, 0 missing, 0 changed |
+| `synthetic_scenes_v1` payloads | 13 checked, 0 missing, 0 changed |
+| detections re-derived from committed payloads | 10/10 real and 13/13 synthetic identical |
+| evaluation re-run | Phase 10 metrics reproduce exactly (only new `per_recording` fields added) |
+| detector source and defaults | unchanged |
+
+The Phase 10 report and metrics in `Documentation/Phase10/` were regenerated with the Phase 11
+tooling; the numbers are byte-identical apart from the added grouping fields.
+
+### What to do the moment a recording exists
+
+```bash
+# 1. extract frames OUTSIDE the repository, recording provenance and retention
+python3 tools/capture_corpus.py build --from-video /media/dev-session.mp4 \
+    --frames-dir ~/captures/dev-session --recording dev-001 --split dev --step 1 \
+    --licence "recorded by the operator" --permission "self-recorded" \
+    --retain-until 2027-01-31 --allow-delete --out Documentation/Phase11/dev-001/corpus.json
+
+# 2. same for the holdout recording (a different session/skin), --split holdout
+# 3. window it, label it, replay it, evaluate it
+python3 tools/label_corpus.py init --corpus …/corpus.json --out …/labels.json --labeller "…"
+python3 tools/label_corpus.py contact-sheet --corpus …/corpus.json --sequence … --out /tmp/sheet.jpg
+python3 tools/label_corpus.py validate --corpus …/corpus.json --labels …/labels.json
+python3 tools/replay_events.py replay --corpus …/corpus.json --out …/run
+python3 tools/evaluate_events.py --suite <suite with a dev and a holdout entry>
+
+# 4. the gate: it must print ACCEPTED before any number is reported as validation
+python3 tools/capture_corpus.py accept --corpus …/corpus.json --labels …/labels.json
+
+# 5. when the analysis is done and the retention date has passed
+python3 tools/capture_corpus.py purge --corpus …/corpus.json --yes
+```
+
+The intake path itself was exercised end-to-end on a **generated colour-ramp video** (30 frames,
+10 fps, 320×240) purely to prove the plumbing: extraction with `--step 2`, `capture.json` metadata,
+a corpus with `sampled_fps` 5.0 and `duration_s` 6.0, a gate that correctly refused it (duration,
+splits, labels) and a `purge` that removed exactly its 30 frames. That video is a test fixture, not
+footage, and it is not committed; the unit tests build their own in a temporary directory.
+
+### Privacy and retention
+
+* Raw footage stays where the operator put it, outside the repository; the corpus stores paths,
+  hashes and metadata only, and the gate fails a corpus whose frames resolve inside the checkout.
+* `capture.json` records `retention.delete_after` and `retention.allow_delete`; nothing is deleted
+  without `purge --yes`, and `purge` deletes only the listed frames.
+* Nothing in this phase added a pixel to the repository: the artefacts are JSON (acceptance output
+  and baseline reproduction).
+
+### Tests
+
+```bash
+python3 -m unittest tests.test_capture_corpus    # 54 tests
+python3 -m unittest tests.test_evaluate_events   # 26 tests
+python3 -m unittest discover -s tests -p 'test_*.py'   # 410 tests, whole Python suite
+cd overlay && python3 tools/check_static.py      # unchanged: cs=87 … suites=23, OK
+```
+
+New coverage: video extraction (stride, fps override, frame cap, bad input), provenance and
+retention metadata, every acceptance check passing and failing, `purge` confirmation and retention
+refusal, purge refusal inside the repository, per-recording grouping, payload-only verification, and
+a guard that the committed Phase 10 metrics still reproduce.
+
+### Known limitations
+
+- **Real-strike validation remains blocked.** No accuracy claim is made about breaks, ordinary shots,
+  motion blur, white-ball clusters, streaming compression or a live 30 fps capture.
+- The acceptance gate checks that the *evidence a recording needs* is present; it cannot check that
+  the frames really contain three breaks — that is what the labels and the human review are for.
+- The intake keeps every n-th frame as a PNG; it does not decode audio, and it trusts the container
+  for fps unless `--fps` overrides it.
+- Windows/.NET remains **unverified** (no SDK here); the exact commands are unchanged:
+  `dotnet build .\overlay\OverlayAssistant.sln -c Release` and
+  `dotnet run --project .\overlay\tests\Overlay.Core.Tests\Overlay.Core.Tests.csproj -c Release`.

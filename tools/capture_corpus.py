@@ -175,12 +175,14 @@ class CorpusSequence:
     capture: dict[str, Any] = field(default_factory=dict)
     notes: str = ""
     payloads: str | None = None     # payload-only sequences (synthetic fixtures) have no frames
+    recording: str | None = None    # which recording this window was cut from
 
     def as_dict(self) -> dict[str, Any]:
         return {
             "id": self.id,
             "split": self.split,
             "scenario": list(self.scenario),
+            "recording": self.recording,
             "capture": dict(self.capture),
             "notes": self.notes,
             "payloads": self.payloads,
@@ -196,6 +198,7 @@ class CorpusSequence:
             frames=tuple(CorpusFrame.from_dict(item) for item in data.get("frames") or ()),
             capture=dict(data.get("capture") or {}),
             notes=str(data.get("notes", "")),
+            recording=(str(data["recording"]) if data.get("recording") else None),
             payloads=data.get("payloads"),
         )
 
@@ -254,8 +257,9 @@ class Corpus:
     def fingerprint(self) -> str:
         """Hash of the parts that must not change under a set of labels.
 
-        Deliberately excludes ``created_at`` and the raw-storage policy: copying frames to a
-        look-over directory does not change which frames the evaluation is about.
+        Deliberately excludes ``created_at``, the raw-storage policy, the recording id and the
+        capture metadata: copying frames to a look-over directory, or naming the recording a
+        window came from, does not change which frames the evaluation is about.
         """
         return fingerprint({
             "name": self.name,
@@ -286,11 +290,14 @@ class Corpus:
         for sequence in self.sequences:
             for tag in sequence.scenario:
                 scenarios[tag] = scenarios.get(tag, 0) + 1
+        recordings = sorted({sequence.recording for sequence in self.sequences
+                             if sequence.recording})
         return {
             "sequences": len(self.sequences),
             "frames": frames,
             "splits": dict(sorted(splits.items())),
             "scenarios": dict(sorted(scenarios.items())),
+            "recordings": recordings,
         }
 
     def sequence(self, sequence_id: str) -> CorpusSequence:
@@ -308,6 +315,8 @@ class Corpus:
             problems.append(f"provenance must be one of {PROVENANCES}, not {self.provenance!r}")
         seen: set[str] = set()
         for sequence in self.sequences:
+            if sequence.recording is not None and not str(sequence.recording).strip():
+                problems.append(f"{sequence.id or '<no id>'}: 'recording' is set but empty")
             if not sequence.id:
                 problems.append("a sequence has no id")
             elif sequence.id in seen:
@@ -493,12 +502,14 @@ def _image_size(path: Path) -> tuple[int | None, int | None]:
 # --------------------------------------------------------------------------- #
 def build_from_capture(directory: str | Path, name: str | None = None,
                        scenario: Iterable[str] = (), split: str = "dev",
-                       sha: bool = True) -> Corpus:
+                       sha: bool = True, recording: str | None = None) -> Corpus:
     """Build a one-sequence corpus from a capture directory.
 
     The directory is where the pixels already are: a recording made with the app's capture path,
     or frames exported from a screen recording by its owner. ``capture.json`` (optional) may carry
-    ``fps``, ``started_at``, ``region`` and ``notes``; nothing is invented when it is absent.
+    ``fps``, ``sampled_fps``, ``duration_s``, ``started_at``, ``region``, ``recording``,
+    ``licence``, ``permission``, ``retention`` and ``notes``; nothing is invented when it is absent,
+    and an absent field stays absent rather than being guessed.
     """
     base = Path(directory)
     if not base.is_dir():
@@ -535,8 +546,11 @@ def build_from_capture(directory: str | Path, name: str | None = None,
             width=width,
             height=height,
         ))
+    # Name the window after the recording (or the directory) rather than the first file name,
+    # so several recordings can live in one corpus without colliding on "frame_00000".
+    stem = recording or metadata.get("recording") or base.name or clip or "capture"
     sequence = CorpusSequence(
-        id=str(metadata.get("sequence_id") or f"{clip or 'capture'}-{numbers[0]:05d}"),
+        id=str(metadata.get("sequence_id") or f"{stem}-{numbers[0]:05d}"),
         split=split,
         scenario=tuple(scenario),
         frames=tuple(entries),
@@ -544,12 +558,16 @@ def build_from_capture(directory: str | Path, name: str | None = None,
             "clip": clip,
             "source_frames": numbers,
             "fps": metadata.get("fps"),
-            "frame_stride": max(gaps) if gaps else 1,
+            "sampled_fps": metadata.get("sampled_fps"),
+            "frame_stride": _as_int(metadata.get("frame_stride"), max(gaps) if gaps else 1),
+            "duration_s": metadata.get("duration_s"),
             "resolution": list(next(iter(sizes))) if sizes else None,
             "started_at": metadata.get("started_at"),
             "region": metadata.get("region"),
+            "source_video": metadata.get("source_video"),
         },
         notes=str(metadata.get("notes") or ""),
+        recording=recording or metadata.get("recording"),
     )
     corpus = Corpus(
         name=name or sequence.id,
@@ -558,7 +576,9 @@ def build_from_capture(directory: str | Path, name: str | None = None,
             "kind": "capture_directory",
             "root": str(base),
             "described_as": str(metadata.get("described_as") or ""),
-            "license": str(metadata.get("license") or ""),
+            "license": str(metadata.get("license") or metadata.get("licence") or ""),
+            "permission": str(metadata.get("permission") or ""),
+            "retention": dict(metadata.get("retention") or {}),
             "note": "captured by the operator of this repository; stored where they chose",
         },
         sequences=(sequence,),
@@ -589,6 +609,227 @@ def _capture_timestamp(metadata: dict[str, Any], index: int, source_frame: int) 
 
 
 # --------------------------------------------------------------------------- #
+# Video intake: an unedited recording becomes frames, and nothing else
+# --------------------------------------------------------------------------- #
+def is_inside_repository(path: str | Path, root: str | Path | None = None) -> bool:
+    """True when ``path`` sits inside the repository checkout (raw footage should not)."""
+    target = Path(path).resolve()
+    base = Path(root).resolve() if root else Path(__file__).resolve().parent.parent
+    try:
+        target.relative_to(base)
+        return True
+    except ValueError:
+        return False
+
+
+def extract_video(video: str | Path, frames_dir: str | Path, step: int = 1,
+                  max_frames: int | None = None, fps_override: float | None = None,
+                  recording: str | None = None, licence: str = "", permission: str = "",
+                  retain_until: str | None = None, allow_delete: bool = False,
+                  notes: str = "") -> dict[str, Any]:
+    """Decode a recording into PNG frames under ``frames_dir`` and write ``capture.json``.
+
+    This is the one place a recording becomes files, and it only happens because the operator
+    named both the recording and the directory. The frame rate and duration come from the container
+    when it states them (``fps_override`` wins, for a container that lies); ``step`` keeps every
+    n-th frame and the sampled rate is recorded so a later reader knows what one step means.
+    """
+    import cv2
+
+    source = Path(video)
+    if not source.is_file():
+        raise CorpusError(f"{source} is not a file")
+    if step < 1:
+        raise CorpusError("step must be at least 1")
+
+    capture = cv2.VideoCapture(str(source))
+    if not capture.isOpened():
+        raise CorpusError(f"could not open {source} as a video")
+    native_fps = float(capture.get(cv2.CAP_PROP_FPS) or 0.0)
+    native_frames = int(capture.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
+    width = int(capture.get(cv2.CAP_PROP_FRAME_WIDTH) or 0)
+    height = int(capture.get(cv2.CAP_PROP_FRAME_HEIGHT) or 0)
+
+    fps = float(fps_override) if fps_override else native_fps
+    target = Path(frames_dir)
+    target.mkdir(parents=True, exist_ok=True)
+
+    written = 0
+    read = 0
+    try:
+        while True:
+            ok, frame = capture.read()
+            if not ok:
+                break
+            if read % step == 0:
+                if max_frames is not None and written >= max_frames:
+                    break
+                path = target / f"frame_{written:05d}.png"
+                if not cv2.imwrite(str(path), frame):
+                    raise CorpusError(f"could not write {path}")
+                written += 1
+            read += 1
+    finally:
+        capture.release()
+
+    if not written:
+        raise CorpusError(f"{source} produced no frames")
+    duration_s = (native_frames / native_fps) if native_fps > 0 and native_frames else None
+    metadata = {
+        "sequence_id": recording or source.stem,
+        "recording": recording or source.stem,
+        "provenance": "real",
+        "fps": round(fps, 6) if fps else None,
+        "sampled_fps": round(fps / step, 6) if fps else None,
+        "frame_stride": step,
+        "duration_s": round(duration_s, 3) if duration_s else None,
+        "native_frames": native_frames or None,
+        "frames_written": written,
+        "resolution": [width, height] if width and height else None,
+        "source_video": str(source.resolve()),
+        "source_video_sha256": sha256_file(source),
+        "described_as": notes,
+        "licence": licence,
+        "permission": permission,
+        "retention": {
+            "delete_after": retain_until,
+            "allow_delete": bool(allow_delete),
+            "note": "frames stay under the operator's control; `purge --corpus` deletes them only "
+                    "when allow_delete is true",
+        },
+        "frames_inside_repository": is_inside_repository(target),
+        "note": "extracted by tools/capture_corpus.py from the operator's own recording",
+    }
+    save_json(target / "capture.json", metadata)
+    return metadata
+
+
+# --------------------------------------------------------------------------- #
+# Acceptance: does a recording meet the documented requirements?
+# --------------------------------------------------------------------------- #
+#: The requirements a real validation recording has to meet (Phase 10 §14.7 / README).
+REQUIREMENTS = {
+    "min_duration_s": 180.0,
+    "min_shot_labels": 8,        # at least three breaks and five other shots
+    "min_break_labels": 3,
+}
+
+
+def _check(identifier: str, requirement: str, status: str, detail: str) -> dict[str, Any]:
+    return {"id": identifier, "requirement": requirement, "status": status, "detail": detail}
+
+
+def accept(corpus: Corpus, corpus_file: str | Path | None = None,
+           labels: dict[str, Any] | None = None,
+           limits: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Check a corpus against the requirements real validation needs.
+
+    ``pass`` - the evidence is there; ``fail`` - it is there and does not meet the requirement;
+    ``unknown`` - the corpus does not record it (which is itself a failure to accept).
+    """
+    limits = {**REQUIREMENTS, **(limits or {})}
+    structural = corpus.check()
+    checks: list[dict[str, Any]] = [
+        _check("structure", "the corpus is structurally valid", "fail" if structural else "pass",
+               "; ".join(structural) if structural else "no structural problems"),
+    ]
+    base = base_path(corpus, corpus_file)
+    sequences = [sequence for sequence in corpus.sequences if sequence.frames]
+    first = sequences[0] if sequences else None
+    captures = [sequence.capture or {} for sequence in sequences]
+
+    def field(name: str) -> Any:
+        for capture in captures:
+            if capture.get(name) not in (None, "", 0):
+                return capture[name]
+        return None
+
+    checks.append(_check(
+        "provenance", "the corpus is real capture data",
+        "pass" if corpus.provenance == "real" else "fail",
+        f"provenance is {corpus.provenance!r}"))
+
+    fps = field("sampled_fps") or field("fps")
+    checks.append(_check("fps", "the capture rate is stated",
+                         "pass" if fps else "unknown",
+                         f"{fps} frame(s)/s" if fps else "no fps or sampled_fps recorded"))
+
+    resolution = field("resolution")
+    checks.append(_check("resolution", "the resolution is stated",
+                         "pass" if resolution else "unknown",
+                         str(resolution) if resolution else "no resolution recorded"))
+
+    duration = field("duration_s")
+    if duration is None and fps and sequences:
+        duration = round(len(first.frames) / float(fps), 3) if first else None
+        detail = f"{duration} s (frames / sampled rate)" if duration else "not derivable"
+    else:
+        detail = f"{duration} s" if duration is not None else "no duration_s recorded"
+    if duration is None:
+        checks.append(_check("duration", f"at least {limits['min_duration_s']:.0f} s of capture",
+                             "unknown", detail))
+    else:
+        checks.append(_check("duration", f"at least {limits['min_duration_s']:.0f} s of capture",
+                             "pass" if duration >= limits["min_duration_s"] else "fail", detail))
+
+    licence = str((corpus.source or {}).get("license") or "")
+    permission = str((corpus.source or {}).get("permission") or "")
+    checks.append(_check("permission", "licence or permission to use the footage is recorded",
+                         "pass" if (licence or permission) else "unknown",
+                         licence or permission or "neither licence nor permission recorded"))
+
+    inside = is_inside_repository(base)
+    checks.append(_check("outside_repository", "raw frames live outside the repository",
+                         "fail" if inside else "pass",
+                         f"{base} is inside the repository" if inside
+                         else f"{base} is outside the repository"))
+
+    retention = (corpus.source or {}).get("retention") or {}
+    checks.append(_check("retention", "a retention decision is recorded",
+                         "pass" if retention else "unknown",
+                         str(retention) if retention else "no retention policy recorded"))
+
+    splits = {sequence.split for sequence in sequences}
+    checks.append(_check("split", "development and holdout windows are both present",
+                         "pass" if {"dev", "holdout"} <= splits else "fail",
+                         f"splits present: {sorted(splits)}"))
+
+    recordings = {sequence.recording for sequence in sequences if sequence.recording}
+    checks.append(_check("recording", "each window names the recording it came from",
+                         "pass" if recordings and len(recordings) == len({s.id for s in sequences})
+                         else "fail",
+                         f"recordings: {sorted(recordings)}" if recordings else "no recording ids"))
+
+    if labels is None:
+        checks.append(_check("labels", "labels exist and carry enough positive events",
+                             "unknown", "no label file supplied"))
+    else:
+        entries = [entry for entry in labels.get("labels") or [] if isinstance(entry, dict)]
+        shots = [entry for entry in entries if entry.get("status") == "shot"]
+        breaks = [entry for entry in shots
+                  if "break" in str(entry.get("notes") or "").lower()]
+        enough = len(shots) >= limits["min_shot_labels"]
+        enough_breaks = len(breaks) >= limits["min_break_labels"]
+        status = "pass" if (enough and enough_breaks) else "fail"
+        checks.append(_check(
+            "labels",
+            f"at least {limits['min_break_labels']} breaks and {limits['min_shot_labels']} shots "
+            f"labelled",
+            status,
+            f"{len(shots)} shot label(s), {len(breaks)} of them named as breaks"))
+
+    failing = [check for check in checks if check["status"] != "pass"]
+    return {
+        "corpus": corpus.name,
+        "provenance": corpus.provenance,
+        "accepted": not failing,
+        "checks": checks,
+        "failing": [check["id"] for check in failing],
+        "note": "a corpus is accepted only when every check passes; unknown is not a pass",
+    }
+
+
+# --------------------------------------------------------------------------- #
 # Verification, raw copies and cleanup
 # --------------------------------------------------------------------------- #
 def verify(corpus: Corpus, root: str | Path | None = None) -> dict[str, Any]:
@@ -601,8 +842,12 @@ def verify(corpus: Corpus, root: str | Path | None = None) -> dict[str, Any]:
     for sequence in corpus.sequences:
         if sequence.payloads:
             payload_path = Path(sequence.payloads)
+            if not payload_path.is_absolute():
+                payload_path = Path(root or corpus.root) / payload_path
             if not payload_path.is_file():
                 problems.append(f"{sequence.id}: payload file {sequence.payloads} is missing")
+            else:
+                checked += 1
             continue
         for frame in sequence.frames:
             path = base / frame.path
@@ -708,6 +953,59 @@ def clean_raw(directory: str | Path, confirmed: bool = False, force: bool = Fals
     }
 
 
+def purge(corpus: Corpus, corpus_file: str | Path | None = None,
+          confirmed: bool = False) -> dict[str, Any]:
+    """Delete the frames a corpus was built from, when the corpus says that is allowed.
+
+    Two things have to be true: the corpus records ``retention.allow_delete`` for that footage,
+    and the caller passed ``--yes``. The frames deleted are exactly the ones the corpus lists, so a
+    stray file in the operator's directory is left alone; a capture directory inside the repository
+    is refused, because deleting tracked files is not a retention procedure.
+    """
+    retention = (corpus.source or {}).get("retention") or {}
+    if not retention.get("allow_delete"):
+        raise CorpusError("this corpus does not allow its frames to be deleted "
+                          "(retention.allow_delete is not set)")
+    if not confirmed:
+        raise CorpusError("purging deletes the recorded frames; pass --yes to confirm")
+
+    base = base_path(corpus, corpus_file)
+    if is_inside_repository(base):
+        raise CorpusError(f"{base} is inside the repository; refusing to delete tracked files")
+
+    removed = 0
+    missing = 0
+    kept: list[str] = []
+    listed = set()
+    for sequence in corpus.sequences:
+        for frame in sequence.frames:
+            path = (base / frame.path).resolve()
+            listed.add(path)
+            if not path.is_file():
+                missing += 1
+                continue
+            path.unlink()
+            removed += 1
+    for path in sorted(base.rglob("*")):
+        if path.is_file() and path.resolve() not in listed and path.name != "capture.json":
+            kept.append(str(path))
+    metadata = base / "capture.json"
+    if metadata.is_file():
+        metadata.unlink()
+    for folder in sorted((path for path in base.rglob("*") if path.is_dir()),
+                         key=lambda item: len(item.parts), reverse=True):
+        if not any(folder.iterdir()):
+            folder.rmdir()
+    return {
+        "directory": str(base),
+        "removed": removed,
+        "missing": missing,
+        "kept": kept,
+        "capture_json_removed": not metadata.is_file(),
+        "note": "only the frames the corpus listed were deleted",
+    }
+
+
 # --------------------------------------------------------------------------- #
 # CLI
 # --------------------------------------------------------------------------- #
@@ -727,11 +1025,22 @@ def main(argv: Sequence[str] | None = None) -> int:
     source = build.add_mutually_exclusive_group(required=True)
     source.add_argument("--spec", help="spec JSON: explicit sequences over existing files")
     source.add_argument("--from-capture", help="a capture directory (frame_00000.png, ...)")
+    source.add_argument("--from-video", help="a continuous recording to extract frames from")
     build.add_argument("--root", default=".", help="directory the frame paths are relative to")
     build.add_argument("--name", help="corpus name (default: the spec name)")
     build.add_argument("--split", default="dev", help="split for a capture directory (default: dev)")
     build.add_argument("--scenario", action="append", default=[],
                        help="scenario tag for a capture directory (repeatable)")
+    build.add_argument("--frames-dir", help="where `--from-video` writes its frames (required)")
+    build.add_argument("--recording", help="recording id to group windows by")
+    build.add_argument("--step", type=int, default=1, help="keep every n-th frame (default 1)")
+    build.add_argument("--fps", type=float, help="override the container's frame rate")
+    build.add_argument("--max-frames", type=int, help="stop after this many frames")
+    build.add_argument("--licence", default="", help="licence of the footage")
+    build.add_argument("--permission", default="", help="who allowed this recording to be used")
+    build.add_argument("--retain-until", help="date after which the frames may be deleted")
+    build.add_argument("--allow-delete", action="store_true",
+                       help="record that `purge` may delete these frames")
     build.add_argument("--out", required=True, help="where to write the corpus JSON")
     build.add_argument("--no-sha", action="store_true", help="skip hashing (not reproducible)")
 
@@ -749,6 +1058,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     copy.add_argument("--dest", required=True, help="directory to copy the frames into")
     copy.add_argument("--root", help="override the corpus root")
     copy.add_argument("--json", action="store_true")
+
+    accepted = commands.add_parser(
+        "accept", help="check a corpus against the requirements real validation needs")
+    accepted.add_argument("--corpus", required=True)
+    accepted.add_argument("--labels", help="label file, to count shots and breaks")
+    accepted.add_argument("--json", action="store_true")
+
+    purge_parser = commands.add_parser(
+        "purge", help="delete the frames of a corpus that allows it (retention)")
+    purge_parser.add_argument("--corpus", required=True)
+    purge_parser.add_argument("--yes", action="store_true", help="confirm the deletion")
+    purge_parser.add_argument("--json", action="store_true")
 
     clean = commands.add_parser("clean", help="delete the frames a copy-raw wrote")
     clean.add_argument("--raw-dir", required=True)
@@ -768,6 +1089,19 @@ def main(argv: Sequence[str] | None = None) -> int:
                 corpus = build_from_spec(spec, args.root, sha=not args.no_sha)
                 if args.name:
                     corpus.name = args.name
+            elif args.from_video:
+                if not args.frames_dir:
+                    raise CorpusError("--from-video needs --frames-dir (outside the repository)")
+                metadata = extract_video(
+                    args.from_video, args.frames_dir, step=args.step,
+                    max_frames=args.max_frames, fps_override=args.fps,
+                    recording=args.recording, licence=args.licence,
+                    permission=args.permission, retain_until=args.retain_until,
+                    allow_delete=args.allow_delete, notes="")
+                corpus = build_from_capture(args.frames_dir, args.name or metadata["recording"],
+                                            args.scenario, args.split, sha=not args.no_sha,
+                                            recording=args.recording)
+                args.root = args.frames_dir
             else:
                 corpus = build_from_capture(args.from_capture, args.name, args.scenario,
                                             args.split, sha=not args.no_sha)
@@ -832,6 +1166,34 @@ def main(argv: Sequence[str] | None = None) -> int:
                       "delete it with `clean --raw-dir` when the labels are recorded")
                 for note in manifest["skipped"][:5]:
                     print(f"  skipped: {note}")
+            return 0
+
+        if args.command == "accept":
+            corpus = Corpus.from_dict(load_json(args.corpus))
+            labels = load_json(args.labels) if args.labels else None
+            report = accept(corpus, args.corpus, labels)
+            if args.json:
+                print(json.dumps(report, indent=2))
+            else:
+                print(f"{corpus.name} ({corpus.provenance}): "
+                      f"{'ACCEPTED' if report['accepted'] else 'NOT ACCEPTED'}")
+                for check in report["checks"]:
+                    print(f"  [{check['status']:<7}] {check['requirement']}"
+                          f" - {check['detail']}")
+                if report["failing"]:
+                    print(f"  failing: {', '.join(report['failing'])}")
+            return 0 if report["accepted"] else 1
+
+        if args.command == "purge":
+            corpus = Corpus.from_dict(load_json(args.corpus))
+            report = purge(corpus, args.corpus, confirmed=args.yes)
+            if args.json:
+                print(json.dumps(report, indent=2))
+            else:
+                print(f"removed {report['removed']} frame(s) from {report['directory']}; "
+                      f"{len(report['kept'])} other file(s) kept")
+                for path in report["kept"][:10]:
+                    print(f"  kept: {path}")
             return 0
 
         if args.command == "clean":

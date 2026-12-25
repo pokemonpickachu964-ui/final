@@ -6,7 +6,7 @@ Audit of the existing repository, with only executed results recorded.
 - **Audit date:** 2026-12-25
 - **Working tree:** clean before the audit; the only change made by the audit is this file
 - **Detector status:** frozen at `d3d254f` — this audit did not touch it
-- **Latest phase:** §14 (Phase 10 — shot-event validation on real captures); §11 lists the next steps
+- **Latest phase:** §15 (Phase 11 — continuous-capture validation: blocked on data, tooling and baseline verified); §11 lists the next steps
 - **Detailed detector/dataset evidence:** `Documentation/PROJECT_SUMMARY.md` (single source of truth)
 
 Environment used for every command below:
@@ -534,7 +534,7 @@ exposes) be meaningful. Ordered next steps and their prerequisites are listed in
 
 ---
 
-## 11. Ordered next steps (open, unchanged by Phases 8–10)
+## 11. Ordered next steps (open, unchanged by Phases 8–11)
 
 | # | Step | Why | Prerequisite |
 |---|---|---|---|
@@ -1005,3 +1005,111 @@ recording as described in §14.7, label it with `label_corpus.py`, evaluate with
 only then tune — on the dev split, with the holdout untouched until the end. Any rule change must
 come with a before/after table from that split. Still excluded: prediction, physics, gameplay
 input, memory reading, injection, hooks.
+
+## 15. Phase 11 — validating on continuous real captures (blocked on data)
+
+Goal: measure the detector on continuous, permitted gameplay recordings containing real strikes.
+**Outcome: blocked on data.** No recording that meets §14.7 exists in this environment, none was
+invented or substituted, no detector default was touched, and no real-strike accuracy number is
+claimed. What the phase delivered instead is the intake and acceptance tooling such a recording
+needs, the evidence that the existing corpus fails the requirements, and a re-verified baseline.
+
+### 15.1 The footage search (documented, not assumed)
+
+| Source | Finding |
+|---|---|
+| Repository | No video file of any kind. The only real footage is the Roboflow JPEG export. |
+| That export | Edited (highlight reel, skin-preview recording, edited break video), no fps/stride, no strike inside a stable scene, stored inside the checkout. |
+| Network | Reachable hosts are package/git registries only; no third-party gameplay footage is licensed to this project, and unverifiable permission would be fabrication. |
+| Live capture | No display and no game in this environment. |
+
+### 15.2 What was built
+
+| Change | File | Detail |
+|---|---|---|
+| Video intake | `tools/capture_corpus.py` | `build --from-video FILE --frames-dir DIR [--step n] [--fps f] [--max-frames n] [--recording id] [--licence …] [--permission …] [--retain-until …] [--allow-delete]`; writes frames only where the operator says, and `capture.json` with fps, `sampled_fps`, `frame_stride`, `duration_s`, resolution, source-video SHA-256, licence, permission and retention. |
+| Acceptance gate | `tools/capture_corpus.py` | `accept --corpus … [--labels …]`: eleven checks (`structure`, `provenance`, `fps`, `resolution`, `duration`, `permission`, `outside_repository`, `retention`, `split`, `recording`, `labels`), each `pass`/`fail`/`unknown`; exit 1 unless all pass. |
+| Retention | `tools/capture_corpus.py` | `purge --corpus … --yes` deletes exactly the frames a corpus lists, only when the corpus records `retention.allow_delete`, and refuses a directory inside the repository. |
+| Per-recording reporting | `tools/evaluate_events.py` | sequences carry a `recording` id (excluded from the fingerprint, like capture metadata); the report gains `per_recording` and a markdown table. |
+| Verification fix | `tools/capture_corpus.py` | `verify` resolves payload-only paths against the corpus root; the synthetic corpus no longer reports its payloads as missing (Phase 10 defect, no metric affected). |
+| Evidence | `Documentation/Phase11/` | `acceptance_phase10_real.json`, `acceptance_phase10_synthetic.json`, `baseline_reproduction.json`. |
+
+Tests grew 385 → 410 (24 new in `test_capture_corpus.py`, 1 in `test_evaluate_events.py`), covering
+extraction (stride, fps override, frame cap, bad input), provenance/retention metadata, every
+acceptance check passing and failing, purge confirmation and refusals, per-recording grouping,
+payload-only verification, and a guard that the committed Phase 10 metrics still reproduce.
+
+### 15.3 The gate applied to the existing corpora
+
+`accept` on `real_captures_v1` (full JSON committed): pass on structure, provenance, resolution,
+licence (CC BY 4.0), split; **unknown** on capture rate, duration and retention; **fail** on frames
+outside the repository, recording ids and the labelled-positive count (0 shots). `accept` on
+`synthetic_scenes_v1` fails as expected (synthetic provenance, payload-only, no permission, no
+retention). Neither corpus can stand in for a validation recording, and the gate says so
+mechanically instead of by prose.
+
+### 15.4 Commands executed here (all green)
+
+```bash
+python3 tools/capture_corpus.py verify --corpus Documentation/Phase10/real/corpus.json
+                                              # OK: 100 frames, 0 missing, 0 changed
+python3 tools/capture_corpus.py verify --corpus Documentation/Phase10/synthetic/corpus.json
+                                              # OK: 13 payloads, 0 missing, 0 changed
+python3 tools/replay_events.py redetect --run Documentation/Phase10/real/run --out /tmp/p11/real
+python3 tools/replay_events.py redetect --run Documentation/Phase10/synthetic/run --out /tmp/p11/syn
+                                              # 10/10 and 13/13 detections identical
+python3 tools/evaluate_events.py --suite Documentation/Phase10/suite.json --json … --markdown …
+                                              # Phase 10 metrics reproduced (only per_recording added)
+python3 tools/capture_corpus.py accept --corpus Documentation/Phase10/real/corpus.json \
+    --labels Documentation/Phase10/real/labels.json       # NOT ACCEPTED (6 requirements unmet)
+python3 tools/capture_corpus.py build --from-video <generated test clip> --frames-dir /tmp/… \
+    --recording rec-001 --step 2 --licence … --permission … --retain-until … --allow-delete
+                                              # 30 frames, sampled_fps 5.0, duration_s 6.0
+python3 tools/capture_corpus.py accept --corpus /tmp/…/corpus.json      # NOT ACCEPTED (3 unmet)
+python3 tools/capture_corpus.py purge --corpus /tmp/…/corpus.json --yes # removed 30 frames
+python3 -m unittest tests.test_capture_corpus  # 54 tests OK
+python3 -m unittest tests.test_evaluate_events # 26 tests OK
+python3 -m unittest discover -s tests -p 'test_*.py'   # 410 tests OK, 35.0 s
+cd overlay && python3 tools/check_static.py    # cs=87 xaml=3 csproj=3 sln=1 namespaces=16 types=154 suites=23, OK
+```
+
+### 15.5 Baseline preserved (no drift)
+
+| Check | Result |
+|---|---|
+| `real_captures_v1` frame hashes | 100 checked, 0 missing, 0 changed |
+| `synthetic_scenes_v1` payloads | 13 checked, 0 missing, 0 changed |
+| detections re-derived from payloads | 10/10 real, 13/13 synthetic identical |
+| Phase 10 metrics | reproduce exactly; only `per_recording` fields added |
+| detector source, rules, defaults | unchanged (`git diff` shows no change to `tools/shot_events.py`) |
+
+### 15.6 Privacy and retention
+
+* Raw footage never enters the repository by default; the gate fails a corpus whose frames resolve
+  inside the checkout, and `purge` refuses to delete there.
+* `capture.json` records `retention.delete_after` and `retention.allow_delete`; deletion only with
+  `purge --yes`, and only for the frames the corpus lists.
+* This phase added no pixel to the repository: the artefacts are JSON.
+
+### 15.7 Not verified / still blocked
+
+* **Real-strike validation**: no precision, recall, FPR or timing figure exists for real breaks or
+  ordinary shots. The Phase 10 real-corpus statements (zero shot claims, sequence accuracy 0.000 on
+  ten edited windows) remain the only real-data numbers, and they are not a validation of the
+  positive path.
+* Not tested at all: stroke motion blur, white-ball clusters, streaming/console compression, a live
+  30 fps capture, DPI-projected overlay behaviour.
+* Windows/.NET unverified: no SDK here. Execute later:
+  `dotnet build .\overlay\OverlayAssistant.sln -c Release`;
+  `dotnet run --project .\overlay\tests\Overlay.Core.Tests\Overlay.Core.Tests.csproj -c Release`
+  (expect 23 suites).
+* The acceptance gate proves the *evidence is present*; only labelling and review can prove the
+  frames contain the events the requirements ask for.
+
+### 15.8 Recommended next phase
+
+Phase 12: **the recording itself.** One unedited dev session and one holdout session recorded by the
+operator (`build --from-video`, `--split dev` / `holdout`, different skin or resolution), run through
+`accept` until it prints ACCEPTED, labelled with `label_corpus.py`, replayed and evaluated per
+recording. Only then does a narrowly scoped detector change make sense — on dev alone, with the
+holdout run once at the end and the before/after table reported in full.

@@ -24,7 +24,8 @@
             "menu": 2,
             "skin": 3,
             "transition": 5
-          }
+          },
+          "recordings": []
         },
         "notes": "Real 8 Ball Pool frames already in this repository (Roboflow '8-ball detector' export, CC BY 4.0). No new capture was recorded for this phase; nothing was copied, cropped or re-encoded. Frame numbers are the source video's frame indices, so a range of consecutive numbers is a run of consecutive captured frames.",
         "source": {
@@ -417,6 +418,99 @@
             "matched_sequences": 0,
             "false_negative_sequences": 0,
             "extra_events": 4,
+            "positive_sequences": 0,
+            "precision": 0.0,
+            "recall": null
+          },
+          "timing": {
+            "matches": 0,
+            "unit": "frames",
+            "signed_mean": null,
+            "signed_median": null,
+            "abs_mean": null,
+            "abs_max": null,
+            "tolerance_frames": 2
+          },
+          "ambiguous": [
+            {
+              "sequence_id": "C-aim-0040",
+              "predicted": "motion",
+              "events": 2,
+              "notes": "frames 2-4 are a zoomed view in which ball positions change with the zoom; camera motion cannot be separated from ball motion and no strike is visible"
+            }
+          ]
+        }
+      },
+      "per_recording": {
+        "unassigned": {
+          "sequences": 9,
+          "ambiguous_excluded": 1,
+          "abstentions": 0,
+          "damaged": 0,
+          "matrix": {
+            "shot": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "motion": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "no_event": {
+              "shot": 0,
+              "motion": 9,
+              "no_event": 0,
+              "unusable": 0
+            }
+          },
+          "sequence_accuracy": 0.0,
+          "per_class": {
+            "shot": {
+              "tp": 0,
+              "predicted": 0,
+              "actual": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null
+            },
+            "motion": {
+              "tp": 0,
+              "predicted": 9,
+              "actual": 0,
+              "precision": 0.0,
+              "recall": null,
+              "f1": null
+            },
+            "no_event": {
+              "tp": 0,
+              "predicted": 0,
+              "actual": 9,
+              "precision": null,
+              "recall": 0.0,
+              "f1": null
+            }
+          },
+          "macro_f1": null,
+          "shot_claim": {
+            "positives": 0,
+            "motion": 0,
+            "negatives": 9,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "false_positive_rate": 0.0
+          },
+          "event_level": {
+            "matched_sequences": 0,
+            "false_negative_sequences": 0,
+            "extra_events": 9,
             "positive_sequences": 0,
             "precision": 0.0,
             "recall": null
@@ -971,6 +1065,7 @@
         {
           "sequence_id": "A-aim-0466",
           "split": "dev",
+          "recording": null,
           "scenario": [
             "gameplay",
             "aiming",
@@ -1003,6 +1098,7 @@
         {
           "sequence_id": "A-aim-0600",
           "split": "dev",
+          "recording": null,
           "scenario": [
             "gameplay",
             "aiming",
@@ -1035,6 +1131,7 @@
         {
           "sequence_id": "A-cut-0496",
           "split": "holdout",
+          "recording": null,
           "scenario": [
             "gameplay",
             "transition",
@@ -1067,6 +1164,7 @@
         {
           "sequence_id": "A-cut-0505",
           "split": "dev",
+          "recording": null,
           "scenario": [
             "gameplay",
             "transition",
@@ -1099,6 +1197,7 @@
         {
           "sequence_id": "A-play-0520",
           "split": "holdout",
+          "recording": null,
           "scenario": [
             "gameplay",
             "aiming",
@@ -1131,6 +1230,7 @@
         {
           "sequence_id": "B-carousel-0004",
           "split": "dev",
+          "recording": null,
           "scenario": [
             "menu",
             "transition"
@@ -1162,6 +1262,7 @@
         {
           "sequence_id": "B-carousel-0120",
           "split": "holdout",
+          "recording": null,
           "scenario": [
             "menu",
             "transition"
@@ -1193,6 +1294,7 @@
         {
           "sequence_id": "C-aim-0018",
           "split": "dev",
+          "recording": null,
           "scenario": [
             "gameplay",
             "aiming",
@@ -1225,6 +1327,7 @@
         {
           "sequence_id": "C-aim-0040",
           "split": "holdout",
+          "recording": null,
           "scenario": [
             "gameplay",
             "aiming",
@@ -1258,6 +1361,7 @@
         {
           "sequence_id": "C-cut-0030",
           "split": "holdout",
+          "recording": null,
           "scenario": [
             "gameplay",
             "transition",
@@ -1320,7 +1424,8 @@
             "single_ball": 1,
             "stationary": 1,
             "tracking_artefact": 1
-          }
+          },
+          "recordings": []
         },
         "notes": "payload-only fixtures generated by tests/shot_scene.py; no image is involved and no real capture is included",
         "source": {
@@ -1710,6 +1815,92 @@
             "signed_median": -1,
             "abs_mean": 1.0,
             "abs_max": 1,
+            "tolerance_frames": 2
+          },
+          "ambiguous": []
+        }
+      },
+      "per_recording": {
+        "unassigned": {
+          "sequences": 13,
+          "ambiguous_excluded": 0,
+          "abstentions": 0,
+          "damaged": 1,
+          "matrix": {
+            "shot": {
+              "shot": 3,
+              "motion": 2,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "motion": {
+              "shot": 0,
+              "motion": 3,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "no_event": {
+              "shot": 0,
+              "motion": 3,
+              "no_event": 2,
+              "unusable": 0
+            }
+          },
+          "sequence_accuracy": 0.6154,
+          "per_class": {
+            "shot": {
+              "tp": 3,
+              "predicted": 3,
+              "actual": 5,
+              "precision": 1.0,
+              "recall": 0.6,
+              "f1": 0.75
+            },
+            "motion": {
+              "tp": 3,
+              "predicted": 8,
+              "actual": 3,
+              "precision": 0.375,
+              "recall": 1.0,
+              "f1": 0.5455
+            },
+            "no_event": {
+              "tp": 2,
+              "predicted": 2,
+              "actual": 5,
+              "precision": 1.0,
+              "recall": 0.4,
+              "f1": 0.5714
+            }
+          },
+          "macro_f1": 0.6223,
+          "shot_claim": {
+            "positives": 5,
+            "motion": 3,
+            "negatives": 8,
+            "tp": 3,
+            "fp": 0,
+            "fn": 2,
+            "precision": 1.0,
+            "recall": 0.6,
+            "f1": 0.75,
+            "false_positive_rate": 0.0
+          },
+          "event_level": {
+            "matched_sequences": 7,
+            "false_negative_sequences": 1,
+            "extra_events": 3,
+            "positive_sequences": 8,
+            "precision": 0.7,
+            "recall": 0.875
+          },
+          "timing": {
+            "matches": 7,
+            "unit": "frames",
+            "signed_mean": -0.57,
+            "signed_median": -1,
+            "abs_mean": 1.14,
+            "abs_max": 2,
             "tolerance_frames": 2
           },
           "ambiguous": []
@@ -2645,6 +2836,7 @@
         {
           "sequence_id": "syn-break",
           "split": "dev",
+          "recording": null,
           "scenario": [
             "break"
           ],
@@ -2685,6 +2877,7 @@
         {
           "sequence_id": "syn-break-cue-withdrawn",
           "split": "holdout",
+          "recording": null,
           "scenario": [
             "break",
             "cue"
@@ -2726,6 +2919,7 @@
         {
           "sequence_id": "syn-break-dropped-frame",
           "split": "holdout",
+          "recording": null,
           "scenario": [
             "break",
             "dropped_frame"
@@ -2767,6 +2961,7 @@
         {
           "sequence_id": "syn-break-failed-frames",
           "split": "holdout",
+          "recording": null,
           "scenario": [
             "break",
             "damaged"
@@ -2808,6 +3003,7 @@
         {
           "sequence_id": "syn-break-large-gap",
           "split": "holdout",
+          "recording": null,
           "scenario": [
             "break",
             "damaged"
@@ -2839,6 +3035,7 @@
         {
           "sequence_id": "syn-camera-jitter",
           "split": "dev",
+          "recording": null,
           "scenario": [
             "jitter",
             "global_motion"
@@ -2870,6 +3067,7 @@
         {
           "sequence_id": "syn-camera-pan",
           "split": "dev",
+          "recording": null,
           "scenario": [
             "global_motion"
           ],
@@ -2900,6 +3098,7 @@
         {
           "sequence_id": "syn-gradual",
           "split": "dev",
+          "recording": null,
           "scenario": [
             "gradual"
           ],
@@ -2940,6 +3139,7 @@
         {
           "sequence_id": "syn-id-swap",
           "split": "dev",
+          "recording": null,
           "scenario": [
             "tracking_artefact"
           ],
@@ -2970,6 +3170,7 @@
         {
           "sequence_id": "syn-jitter-2px",
           "split": "dev",
+          "recording": null,
           "scenario": [
             "jitter"
           ],
@@ -2998,6 +3199,7 @@
         {
           "sequence_id": "syn-one-step-burst",
           "split": "dev",
+          "recording": null,
           "scenario": [
             "short_burst"
           ],
@@ -3038,6 +3240,7 @@
         {
           "sequence_id": "syn-single-ball",
           "split": "dev",
+          "recording": null,
           "scenario": [
             "single_ball"
           ],
@@ -3078,6 +3281,7 @@
         {
           "sequence_id": "syn-stationary",
           "split": "dev",
+          "recording": null,
           "scenario": [
             "stationary"
           ],

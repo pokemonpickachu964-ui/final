@@ -433,6 +433,38 @@ class SuiteTests(unittest.TestCase):
             run_suite({"entries": []})
 
 
+class CommittedMetricsTests(unittest.TestCase):
+    """The Phase 10 numbers must not drift when the tooling grows."""
+
+    ROOT = Path(__file__).resolve().parent.parent / "Documentation" / "Phase10"
+
+    def _strip(self, document):
+        document = json.loads(json.dumps(document))
+        if "entries" in document:
+            entries = document["entries"]
+        else:
+            entries = [document]
+        for entry in entries:
+            entry.pop("per_recording", None)
+            for row in entry.get("sequences", []):
+                row.pop("recording", None)
+            entry["corpus"].pop("totals", None)
+        return document
+
+    def test_committed_metrics_reproduce(self):
+        if not (self.ROOT / "metrics.json").is_file():
+            self.skipTest("no committed metrics")
+        committed = json.loads((self.ROOT / "metrics.json").read_text())
+        fresh = {
+            "format": committed["format"],
+            "version": committed["version"],
+            "tolerance_frames": committed["tolerance_frames"],
+            "entries": run_suite(json.loads((self.ROOT / "suite.json").read_text())),
+        }
+        self.assertEqual(json.dumps(self._strip(committed), sort_keys=True),
+                         json.dumps(self._strip(fresh), sort_keys=True))
+
+
 class CommittedReportTests(unittest.TestCase):
     """The committed reports must still match the committed corpora and labels."""
 

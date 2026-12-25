@@ -1,0 +1,27 @@
+{
+  "phase": 11,
+  "note": "Phase 10 artefacts reproduced with the Phase 11 tooling: frame and payload hashes unchanged, detections regenerated from the committed payloads identical, and the evaluation metrics unchanged apart from the new per-recording fields",
+  "corpora": {
+    "real": {
+      "corpus": "real_captures_v1",
+      "fingerprint": "89ae2f3e888714188ce53a7bb472f97bfa9a5f179cc786651d69ffb7acea8546",
+      "frames_checked": 100,
+      "missing": 0,
+      "changed": 0,
+      "verify_ok": true,
+      "redetect_identical": 10,
+      "redetect_different": 0
+    },
+    "synthetic": {
+      "corpus": "synthetic_scenes_v1",
+      "fingerprint": "bada8d39cb9591806d1aba02621842c91912bdca9c68d84734f710eb8cbd47d3",
+      "frames_checked": 13,
+      "missing": 0,
+      "changed": 0,
+      "verify_ok": true,
+      "redetect_identical": 13,
+      "redetect_different": 0
+    }
+  },
+  "detector_defaults_changed": false
+}

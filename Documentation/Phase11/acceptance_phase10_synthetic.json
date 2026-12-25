@@ -1,0 +1,86 @@
+{
+  "corpus": "synthetic_scenes_v1",
+  "provenance": "synthetic",
+  "accepted": false,
+  "checks": [
+    {
+      "id": "structure",
+      "requirement": "the corpus is structurally valid",
+      "status": "pass",
+      "detail": "no structural problems"
+    },
+    {
+      "id": "provenance",
+      "requirement": "the corpus is real capture data",
+      "status": "fail",
+      "detail": "provenance is 'synthetic'"
+    },
+    {
+      "id": "fps",
+      "requirement": "the capture rate is stated",
+      "status": "unknown",
+      "detail": "no fps or sampled_fps recorded"
+    },
+    {
+      "id": "resolution",
+      "requirement": "the resolution is stated",
+      "status": "unknown",
+      "detail": "no resolution recorded"
+    },
+    {
+      "id": "duration",
+      "requirement": "at least 180 s of capture",
+      "status": "unknown",
+      "detail": "no duration_s recorded"
+    },
+    {
+      "id": "permission",
+      "requirement": "licence or permission to use the footage is recorded",
+      "status": "unknown",
+      "detail": "neither licence nor permission recorded"
+    },
+    {
+      "id": "outside_repository",
+      "requirement": "raw frames live outside the repository",
+      "status": "fail",
+      "detail": "/home/user/final/Documentation/Phase10/synthetic is inside the repository"
+    },
+    {
+      "id": "retention",
+      "requirement": "a retention decision is recorded",
+      "status": "unknown",
+      "detail": "no retention policy recorded"
+    },
+    {
+      "id": "split",
+      "requirement": "development and holdout windows are both present",
+      "status": "fail",
+      "detail": "splits present: []"
+    },
+    {
+      "id": "recording",
+      "requirement": "each window names the recording it came from",
+      "status": "fail",
+      "detail": "no recording ids"
+    },
+    {
+      "id": "labels",
+      "requirement": "at least 3 breaks and 8 shots labelled",
+      "status": "fail",
+      "detail": "5 shot label(s), 4 of them named as breaks"
+    }
+  ],
+  "failing": [
+    "provenance",
+    "fps",
+    "resolution",
+    "duration",
+    "permission",
+    "outside_repository",
+    "retention",
+    "split",
+    "recording",
+    "labels"
+  ],
+  "note": "a corpus is accepted only when every check passes; unknown is not a pass"
+}

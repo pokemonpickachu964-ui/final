@@ -64,6 +64,12 @@ Ambiguous labels (excluded from precision and recall):
 | dev | 5 | 0.000 | n/a | n/a | 0.000 | 0 |
 | holdout | 4 | 0.000 | n/a | n/a | 0.000 | 0 |
 
+### Per recording
+
+| recording | sequences | accuracy | shot precision | shot recall | FPR | abstentions |
+|---|---|---|---|---|---|---|
+| unassigned | 9 | 0.000 | n/a | n/a | 0.000 | 0 |
+
 ### Per scenario
 
 | scenario | sequences | accuracy | shot claims | events |
@@ -146,6 +152,12 @@ Sequence accuracy 0.615, macro F1 0.622.
 |---|---|---|---|---|---|---|
 | dev | 9 | 0.667 | 1.000 | 1.000 | 0.000 | 0 |
 | holdout | 4 | 0.500 | 1.000 | 0.500 | n/a | 0 |
+
+### Per recording
+
+| recording | sequences | accuracy | shot precision | shot recall | FPR | abstentions |
+|---|---|---|---|---|---|---|
+| unassigned | 13 | 0.615 | 1.000 | 0.600 | 0.000 | 0 |
 
 ### Per scenario
 
