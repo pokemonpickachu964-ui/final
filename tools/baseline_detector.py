@@ -42,10 +42,14 @@ import numpy as np
 # --------------------------------------------------------------------------- #
 PARAMS = {
     # felt / table-surface segmentation (HSV, OpenCV ranges: H 0-179, S/V 0-255)
-    "felt_hue_min": 70,
-    "felt_hue_max": 100,
-    "felt_sat_min": 40,
-    "felt_val_min": 40,
+    # Two table skins are present in the dataset, so two colour models are tried
+    # and the one covering the largest plausible region wins.
+    "felt_models": (
+        {"name": "teal_felt",    "hue_min": 70, "hue_max": 100, "sat_min": 40,  "val_min": 40},
+        {"name": "orange_table", "hue_min": 5,  "hue_max": 25,  "sat_min": 120, "val_min": 100},
+    ),
+    "felt_aspect_min": 1.15,       # a pool table outline is roughly 1.2-2:1
+    "felt_aspect_max": 2.40,
     "felt_min_area_frac": 0.05,    # felt must cover >=5% of the frame
     # pockets: geometry prior from the table outline + dark-blob refinement
     "pocket_max_offset_frac": 0.13,   # max refinement offset, of the short side
@@ -62,6 +66,13 @@ PARAMS = {
     "seg_circularity_min": 0.62,
     "merge_dist_frac": 0.55,       # merge detections closer than this * radius
     "nms_iou": 0.35,
+    # ghost-ball / low-contrast overlay rejection (Phase 3)
+    # The ghost ball is the aim line's translucent contact circle: a blend of
+    # white over the felt, so it has almost no edge contrast and a mid grey
+    # value, unlike every real ball.
+    "ghost_contrast_max": 14.0,    # |mean(inner) - mean(ring)| below this = flat
+    "ghost_val_max": 130.0,        # and the interior must not be bright
+    # tuned on `valid` only (grid search over both thresholds)
     # collision candidate: long straight guideline segments
     "line_min_len_frac": 0.14,     # of table width
     "line_max_gap": 12,
@@ -104,9 +115,11 @@ class Detections:
     width: int
     height: int
     table_bounds: list[list[float]] = field(default_factory=list)
+    table_model: str = ""
     cushion_lines: list[list[list[float]]] = field(default_factory=list)
     pockets: list[list[float]] = field(default_factory=list)
     balls: list[Ball] = field(default_factory=list)
+    ghost_balls: list[Ball] = field(default_factory=list)
     collision_candidate: list[float] | None = None
     notes: list[str] = field(default_factory=list)
 
@@ -156,36 +169,61 @@ def iou(a: tuple[float, ...], b: tuple[float, ...]) -> float:
 # --------------------------------------------------------------------------- #
 # Stage 1 — table surface / bounds
 # --------------------------------------------------------------------------- #
-def detect_table(img: np.ndarray, p: dict) -> tuple[np.ndarray | None, np.ndarray | None, list[str]]:
-    """Return (quad, felt_mask, notes)."""
-    notes: list[str] = []
+def felt_mask(img: np.ndarray, model: dict) -> np.ndarray:
     hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
     mask = cv2.inRange(
         hsv,
-        (p["felt_hue_min"], p["felt_sat_min"], p["felt_val_min"]),
-        (p["felt_hue_max"], 255, 255),
+        (model["hue_min"], model["sat_min"], model["val_min"]),
+        (model["hue_max"], 255, 255),
     )
     kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9))
     mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel, iterations=3)
-    mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel, iterations=1)
+    return cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel, iterations=1)
 
-    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-    if not contours:
-        notes.append("felt segmentation found no region")
-        return None, mask, notes
 
-    largest = max(contours, key=cv2.contourArea)
-    frame_area = img.shape[0] * img.shape[1]
-    if cv2.contourArea(largest) < frame_area * p["felt_min_area_frac"]:
-        notes.append("felt region too small to be a table")
-        return None, mask, notes
+def detect_table(img: np.ndarray, p: dict) -> tuple[np.ndarray | None, np.ndarray | None, dict | None, list[str]]:
+    """Return (quad, felt_mask, model, notes).
 
-    hull = cv2.convexHull(largest)
-    rect = cv2.minAreaRect(hull)
-    quad = order_quad(cv2.boxPoints(rect))
-    if not cv2.isContourConvex(hull):
-        notes.append("felt contour was non-convex; used convex hull")
-    return quad, mask, notes
+    Every felt model is tried; a candidate is accepted only if the region is
+    large enough and the outline is table-shaped (aspect ratio gate). The
+    largest accepted region wins, so a skin that is barely present cannot beat
+    the skin the table is actually rendered in.
+    """
+    notes: list[str] = []
+    frame_area = float(img.shape[0] * img.shape[1])
+    best = None  # (area_frac, quad, mask, model)
+
+    for model in p["felt_models"]:
+        mask = felt_mask(img, model)
+        contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        if not contours:
+            continue
+        largest = max(contours, key=cv2.contourArea)
+        area_frac = cv2.contourArea(largest) / frame_area
+        if area_frac < p["felt_min_area_frac"]:
+            continue
+
+        hull = cv2.convexHull(largest)
+        rect = cv2.minAreaRect(hull)
+        w, h = rect[1]
+        if min(w, h) < 1.0:
+            continue
+        aspect = max(w, h) / min(w, h)
+        if not (p["felt_aspect_min"] <= aspect <= p["felt_aspect_max"]):
+            notes.append(f"{model['name']}: area {area_frac:.2f} but aspect {aspect:.2f} rejected")
+            continue
+
+        quad = order_quad(cv2.boxPoints(rect))
+        if best is None or area_frac > best[0]:
+            best = (area_frac, quad, mask, model)
+
+    if best is None:
+        notes.append("no felt model produced a table-shaped region")
+        return None, None, None, notes
+
+    area_frac, quad, mask, model = best
+    notes.append(f"table skin: {model['name']} (area {area_frac:.2f})")
+    return quad, mask, model, notes
 
 
 # --------------------------------------------------------------------------- #
@@ -303,6 +341,32 @@ def classify_colour(img_hsv: np.ndarray, cx: float, cy: float, r: float) -> str:
     return "unknown"
 
 
+def circle_features(img_grey: np.ndarray, img_hsv: np.ndarray,
+                    cx: float, cy: float, r: float) -> dict:
+    """Contrast and brightness of a candidate circle versus its surrounding ring."""
+    yy, xx = np.ogrid[: img_grey.shape[0], : img_grey.shape[1]]
+    d2 = (xx - cx) ** 2 + (yy - cy) ** 2
+    r = max(1.0, r)
+    inner = d2 <= (r * 0.7) ** 2
+    ring = (d2 > (r * 1.4) ** 2) & (d2 <= (r * 1.9) ** 2)
+    if not inner.any() or not ring.any():
+        return {"contrast": 0.0, "value": 0.0}
+    contrast = abs(float(img_grey[inner].mean()) - float(img_grey[ring].mean()))
+    return {"contrast": contrast, "value": float(np.median(img_hsv[..., 2][inner]))}
+
+
+def is_low_contrast_overlay(features: dict, p: dict) -> bool:
+    """True for a pale, flat overlay disc such as the ghost ball.
+
+    Real balls always differ strongly from the felt ring around them (a coloured
+    surface, a number, a highlight), so they clear both thresholds; the ghost
+    ball is a low-opacity white disc whose interior is nearly the felt's own
+    brightness after blending.
+    """
+    return (features["contrast"] <= p["ghost_contrast_max"]
+            and features["value"] <= p["ghost_val_max"])
+
+
 def detect_balls(
     img: np.ndarray, quad: np.ndarray, felt: np.ndarray, p: dict, notes: list[str]
 ) -> list[Ball]:
@@ -378,9 +442,24 @@ def detect_balls(
     for b in merged:
         b.colour_class = classify_colour(hsv, b.cx, b.cy, b.r)
 
-    if not merged:
+    # Reject pale, low-contrast overlay discs (the ghost ball is one).
+    grey_raw = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    kept: list[Ball] = []
+    ghosts: list[Ball] = []
+    for b in merged:
+        features = circle_features(grey_raw, hsv, b.cx, b.cy, b.r)
+        if is_low_contrast_overlay(features, p):
+            b.source = "ghost"
+            b.confidence = 0.0
+            ghosts.append(b)
+        else:
+            kept.append(b)
+    if ghosts:
+        notes.append(f"rejected {len(ghosts)} low-contrast overlay disc(s) as ghost ball")
+
+    if not kept:
         notes.append("no balls detected")
-    return merged
+    return kept, ghosts
 
 
 # --------------------------------------------------------------------------- #
@@ -449,16 +528,23 @@ def detect(image_path: Path, p: dict | None = None) -> Detections:
     h, w = img.shape[:2]
     det = Detections(image=str(image_path), width=w, height=h)
 
-    quad, felt, notes = detect_table(img, p)
+    quad, felt, model, notes = detect_table(img, p)
     det.notes.extend(notes)
     if quad is None:
         return det
 
+    det.table_model = model["name"]
+    frame_p = {**p,
+               "felt_hue_min": model["hue_min"],
+               "felt_hue_max": model["hue_max"],
+               "felt_sat_min": model["sat_min"],
+               "felt_val_min": model["val_min"]}
+
     det.table_bounds = [[float(x), float(y)] for x, y in quad]
     det.cushion_lines = quad_edges(quad)
-    est_r = estimate_ball_radius(quad, p)
+    est_r = estimate_ball_radius(quad, frame_p)
     det.pockets = detect_pockets(img, quad, est_r, p, det.notes)
-    det.balls = detect_balls(img, quad, felt, p, det.notes)
+    det.balls, det.ghost_balls = detect_balls(img, quad, felt, frame_p, det.notes)
     det.collision_candidate = detect_collision_candidate(img, quad, det.balls, p, det.notes)
     return det
 
@@ -643,13 +729,17 @@ def render_overlay(image_path: Path, det: Detections, out_path: Path) -> None:
         cv2.circle(img, (int(b.cx), int(b.cy)), 1, (0, 255, 0), -1)
         cv2.putText(img, b.colour_class[:5], (int(b.cx - b.r), int(b.cy - b.r) - 3),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.35, (0, 255, 0), 1, cv2.LINE_AA)
+    for b in det.ghost_balls:
+        cv2.circle(img, (int(b.cx), int(b.cy)), int(b.r), (128, 128, 128), 1)  # rejected
+        cv2.putText(img, "ghost", (int(b.cx - b.r), int(b.cy + b.r) + 12),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.35, (200, 200, 200), 1, cv2.LINE_AA)
     if det.collision_candidate:
         ccx, ccy = det.collision_candidate
         cv2.drawMarker(img, (int(ccx), int(ccy)), (0, 0, 255),
                        cv2.MARKER_CROSS, 18, 2)                      # collision candidate
     legend = [
         "yellow: table bounds   magenta: cushion lines",
-        "orange: pockets   green: balls   red cross: collision candidate",
+        "orange: pockets   green: balls   grey: rejected ghost   red cross: collision candidate",
     ]
     for i, text in enumerate(legend):
         cv2.putText(img, text, (12, 22 + i * 18), cv2.FONT_HERSHEY_SIMPLEX, 0.5,
@@ -708,6 +798,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--overlay", type=int, default=0, metavar="N",
                     help="render overlays for N sample frames of --split")
     ap.add_argument("--out-dir", default="Documentation/Phase2/overlays")
+    ap.add_argument("--skins", default="all", choices=("all", "teal"),
+                    help="restrict the felt models for ablation runs (teal = Phase 2 behaviour)")
+    ap.add_argument("--extra-images", default="",
+                    help="comma-separated filenames (within --split) to render in addition")
     ap.add_argument("--out", help="path for the JSON report")
     ap.add_argument("--quiet", action="store_true")
     args = ap.parse_args(argv)
@@ -724,7 +818,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.eval:
-        result = evaluate(root, args.split, iou_thr=args.iou)
+        override = None
+        if args.skins == "teal":
+            override = {"felt_models": (PARAMS["felt_models"][0],)}
+        result = evaluate(root, args.split, p=override, iou_thr=args.iou)
         out = Path(args.out) if args.out else Path(f"Documentation/Phase2/detector_metrics_{args.split}.json")
         if not out.is_absolute():
             out = root / out
@@ -747,6 +844,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.overlay:
         gt = load_gt(root / args.split / "_annotations.csv")
         picks = pick_sample_frames(gt, args.overlay)
+        for extra in (x.strip() for x in args.extra_images.split(",") if x.strip()):
+            if extra in gt and extra not in picks:
+                picks.append(extra)
         out_dir = Path(args.out_dir)
         if not out_dir.is_absolute():
             out_dir = root / out_dir
