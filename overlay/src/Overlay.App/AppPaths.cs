@@ -26,6 +26,9 @@ public static class AppPaths
     /// <summary>Captured frames handed to the cue detector (never inside the repository).</summary>
     public static string CueDirectory => Path.Combine(BaseDirectory, "cue");
 
+    /// <summary>Buffered tracking windows handed to the shot-event detector.</summary>
+    public static string EventDirectory => Path.Combine(BaseDirectory, "events");
+
     /// <summary>
     /// Locates <c>tools/table_detection.py</c> by walking up from the app directory.
     /// </summary>
@@ -43,6 +46,10 @@ public static class AppPaths
     /// <summary>Locates <c>tools/cue_detection.py</c> (cue ball and cue stick).</summary>
     public static string? FindCueDetectorScript(int maxLevels = 8) =>
         FindToolScript("cue_detection.py", maxLevels);
+
+    /// <summary>Locates <c>tools/shot_events.py</c> (shot events from tracked motion).</summary>
+    public static string? FindShotEventScript(int maxLevels = 8) =>
+        FindToolScript("shot_events.py", maxLevels);
 
     /// <summary>
     /// Locates a Python tool by walking up from the app directory. Returns null when the app runs

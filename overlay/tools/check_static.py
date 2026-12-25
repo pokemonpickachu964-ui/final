@@ -130,7 +130,9 @@ for f in xaml:
         if f"class {ctor}" not in code_text:
             problems.append(f"{f}: class {ctor} missing in code-behind")
         for name in re.findall(r'x:Name="(\w+)"', text):
-            if re.search(rf"x:Name=\"{name}\"", text) and re.search(rf"\b{name}\b", code_text) is None:
+            # A `<Name>_Click` handler declared by the XAML is a real reference too.
+            used = re.search(rf"\b{name}\b|\b{name}_\w", code_text) is not None
+            if re.search(rf"x:Name=\"{name}\"", text) and not used:
                 info.append(f"{f.name}: x:Name {name} is defined but not referenced in code-behind")
 
 # cross-file member usage for our own types

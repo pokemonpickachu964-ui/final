@@ -6,7 +6,7 @@ Audit of the existing repository, with only executed results recorded.
 - **Audit date:** 2026-12-25
 - **Working tree:** clean before the audit; the only change made by the audit is this file
 - **Detector status:** frozen at `d3d254f` — this audit did not touch it
-- **Latest phase:** §10 (Phase 7 — ball detection and multi-frame tracking); §11 lists the next steps
+- **Latest phase:** §13 (Phase 9 — shot events and session log); §11 lists the next steps
 - **Detailed detector/dataset evidence:** `Documentation/PROJECT_SUMMARY.md` (single source of truth)
 
 Environment used for every command below:
@@ -534,7 +534,7 @@ exposes) be meaningful. Ordered next steps and their prerequisites are listed in
 
 ---
 
-## 11. Ordered next steps (open, unchanged by Phase 8)
+## 11. Ordered next steps (open, unchanged by Phases 8 and 9)
 
 | # | Step | Why | Prerequisite |
 |---|---|---|---|
@@ -691,3 +691,152 @@ compiler or MSBuild in this environment. They were written to the existing patte
 3. Only after that: stick/cue motion across frames (the tracker already yields stable ids and
    velocities), which is the first place a physics model could become meaningful.
 4. Still excluded: game memory reading, injection, hooks, and any gameplay input.
+
+## 13. Phase 9 — shot events and session log (new; uncommitted at the time of writing)
+
+Goal: turn the tracked ball positions of Phases 6–7 and the cue-stick evidence of Phase 8 into
+**events** ("a shot probably started"), with confidence and the evidence that produced it, and keep a
+**bounded, non-blocking** history of them. Explicitly not in scope: shot prediction, physics, target
+suggestion, gameplay input, memory reading, injection, hooks.
+
+### 13.1 What was built
+
+| File | Lines | Role |
+|---|---|---|
+| `tools/shot_events.py` | 1442 | Event detector: observations → verdict + events; config; CLI |
+| `tools/session_log.py` | 630 | Bounded in-memory/JSONL session log with a writer thread; CLI |
+| `tests/shot_scene.py` | 475 | Deterministic synthetic observation sequences + damage helpers |
+| `tests/test_shot_events.py` | 709 | 65 tests |
+| `tests/test_session_log.py` | 479 | 37 tests |
+| `overlay/src/Overlay.Core/Events/ShotEventResult.cs` | 410 | Status enum, result, payload status strings |
+| `overlay/src/Overlay.Core/Events/ShotEventParser.cs` | 409 | Parse/validate a detector payload, exit-code mapping |
+| `overlay/src/Overlay.Core/Events/ShotEventOptions.cs` | 127 | Configurable thresholds → CLI arguments |
+| `overlay/src/Overlay.Core/Events/ShotEventFrameWindow.cs` | 186 | Bounded ring of tracked frames (JSON for `--input`) |
+| `overlay/src/Overlay.Core/Events/ShotEventClient.cs` | 216 | Runs the detector script, temp `--json` file, failure mapping |
+| `overlay/src/Overlay.Core/Events/SessionLog.cs` | 458 | C# session log (bounded, thread-safe, no I/O on callers) |
+| `overlay/src/Overlay.App/Services/ShotEventService.cs` | 212 | Wires capture → frame window → client → log → panel |
+| `overlay/src/Overlay.App/Rendering/EventSurface.cs` | 176 | Overlay text panel, visually distinct from all geometry layers |
+| `overlay/tests/Overlay.Core.Tests/EventPayloads.cs` | 305 | 6 captured payloads, verbatim |
+| `overlay/tests/Overlay.Core.Tests/ShotEventParsingTests.cs` | 272 | 8 sections, 15 rejected payloads |
+| `overlay/tests/Overlay.Core.Tests/ShotEventClientTests.cs` | 308 | Stub runner: accepted / mismatch / timeout / guards / window |
+| `overlay/tests/Overlay.Core.Tests/SessionLogTests.cs` | 225 | Retention, concurrency (`Parallel.For`), summary, guards |
+
+Patched: `overlay/src/Overlay.App/AppPaths.cs` (event directory), `App.xaml.cs` (service + panel
+wiring), `Services/OverlayHost.cs` (panel expose), `Views/OverlayWindow.xaml(.cs)` (event surface
+element + toggle, hides the calibration fixture while shown), `Views/ControlPanelWindow.xaml(.cs)`
+(**Shot events & session log** group), `overlay/tests/Overlay.Core.Tests/Harness.cs` (3 suites → 23).
+
+Nothing in Phases 1–8 changed behaviour: the Python suite went 203 → 305 by adding tests only, and
+every earlier suite still passes.
+
+### 13.2 Decision rules (why a pan is not a shot)
+
+All distances are in ball radii per step (`px / global_radii`), so thresholds do not depend on the
+captured table size.
+
+1. **Relative motion only.** Per step, each ball tracked in both frames contributes
+   `|Δp_i − median(Δp)|`. A shared shift (camera pan, capture jitter, scene scroll) therefore
+   cancels; if the median shift is at least `jitter_global_radii` (0.75 R) and everything else stays
+   within `jitter_relative_radii` (0.35 R) the step is `global_motion` — the scene moved, not a ball,
+   and the verdict is capped at `motion_possible`.
+2. **Sudden onset.** The EMA (`smoothing_alpha` 0.5) of the relative speed is compared with its value
+   `baseline_frames` (3) steps earlier. More than `max_onset_steps` (3) steps of climbing from idle
+   to moving is `gradual`, never a shot.
+3. **A burst must last and involve several balls.** `onset_steps` (2) consecutive moving steps and
+   `min_moving_balls` (2) balls above `min_ball_motion_radii` (0.75 R); otherwise `short_burst` or
+   `single_ball`. `shot_likely` additionally requires a ratio ≥ `suddenness_ratio` (2.5),
+   confidence ≥ `min_shot_confidence` (0.55), and that the scene was not already moving at the start
+   of the window.
+4. **Damage is never positive evidence.** A failed frame increments `frames_failed`, closes the step
+   chain (no displacement across it), ends an open episode with `ended_by_failure`, and applies the
+   `gap_confidence_penalty` (0.85 per extra frame) to a measured step. Above
+   `max_failure_fraction` (0.5) failed frames a `shot_likely` verdict is downgraded to
+   `motion_possible` with `reason="unreliable_input"`. Below `min_frames` usable frames the status is
+   `insufficient_data`; a tracking-level failure is `processing_error`. Both return **no events**.
+
+### 13.3 Statuses and exit codes
+
+| Status | Exit | Meaning |
+|---|---|---|
+| `shot_likely` | 0 | Sudden, lasting, multi-ball relative motion |
+| `motion_possible` | 5 | Motion seen, evidence insufficient for "shot" |
+| `no_event` | 2 | Analysed, nothing moved (or all moved together) |
+| `insufficient_data` | 4 | Too few usable frames; nothing claimed |
+| `invalid_input` | 3 | Observations unreadable / config rejected |
+| `processing_error` | 3 | The tracking stage failed |
+
+`event.kind` ∈ `sudden_motion`, `single_ball`, `gradual`, `short_burst`, `weak_onset`,
+`low_confidence`, `already_moving`, `global_motion`. Confidence is weighted over smoothed speed
+(0.34), suddenness (0.30), moving balls (0.20) and cue evidence (0.16, removed and renormalised when
+there is no cue payload), saturating at `max_confidence` 0.95.
+
+### 13.4 Commands executed here (all green)
+
+```bash
+python3 -m unittest discover -s tests -p 'test_*.py'      # 305 tests, OK, 33.8 s
+python3 -m unittest tests.test_shot_events                # 65 tests, 3.0 s
+python3 -m unittest tests.test_session_log                # 37 tests, 0.3 s
+python3 -m py_compile tools/*.py tests/*.py               # OK
+cd overlay && python3 tools/check_static.py               # cs=87 xaml=3 csproj=3 sln=1 namespaces=16 types=154 suites=23, OK
+python3 tools/shot_events.py --input ... --cue ... --json out.json   # documented matrix below
+python3 tools/session_log.py --input events.json --append-to session.jsonl --json summary.json
+```
+
+CLI matrix actually run (fixtures written to `/tmp/phase9` from `tests/shot_scene.py`):
+
+| Invocation | Exit | Result |
+|---|---|---|
+| sudden break, 12 frames | 0 | `shot_likely`, 1 event, confidence 0.75 |
+| stationary, 12 frames | 2 | `no_event`, 0 events |
+| gradual ramp | 5 | `motion_possible`, kind `gradual` |
+| 3-frame window | 4 | `insufficient_data`, empty `events` |
+| `--input` tracking + `--cue` | 0 | `shot_likely`, cue block present |
+| `min_shot_confidence = 0.99` | 5 | `motion_possible` |
+| unknown config key | 3 | `config error: unknown shot-event config keys` |
+| missing input file | 3 | `invalid_input` |
+| `session_log.py` on 2 results | 0 | 2 JSONL lines, `dropped 0`, file within the byte cap |
+
+### 13.5 Measurements (synthetic only)
+
+Detector on the 15-scenario matrix: `no_event` for stationary and 2 px per-ball jitter; `global_motion`
+for a 10 px camera jitter and an 8 px/frame pan; `shot_likely` (0.75) for the sudden break, still
+`shot_likely` with one dropped frame, two lost tracks (0.69) and two failed frames; `motion_possible`
+for the gradual ramp, a single ball, an id swap, a one-step burst, a 6-frame gap and an 11-of-20
+failures input (downgraded). Graded 40 %-speed breaks are not shots.
+
+Cost: `detect_events` on a 12-frame window median **0.70 ms** (max 1.12 ms). `SessionLog` absorbs
+2 000 results (4 000 entries against a 500-entry cap, so 3 500 were evicted and counted as designed)
+in **46 ms** — ≈43 000 results/s — with the file writer on the background thread; a 4 KB
+file cap keeps the file at 4 044 bytes / 12 lines. A JSONL entry for the synthetic break is
+**1 961 bytes** cue-free and **2 218 bytes** with cue evidence, and contains no pixels, no
+screenshot, no video and no frame path.
+
+### 13.6 Not verified
+
+- **Windows / .NET**: no SDK in this environment. `dotnet build .\overlay\OverlayAssistant.sln -c
+  Release` and `dotnet run --project .\overlay\tests\Overlay.Core.Tests\Overlay.Core.Tests.csproj -c
+  Release` (expect 23 suites) were **not executed**. The C# is reviewed and statically checked only.
+- **Overlay panel**: legibility, colour separation from the other layers, and the fixture-hiding
+  rule are reasoned, not observed.
+- **Real footage**: none. Real HUDs, motion blur, JPEG artefacts and a real break are unknown; no
+  accuracy claim is made beyond the table in §13.5 and the README.
+
+### 13.7 Known limitations
+
+- A per-ball tracking error above 0.75 R per step is indistinguishable from motion (one tracker, one
+  scene assumption).
+- A shot whose entire onset falls inside a gap longer than `max_step` (3) frames is
+  `motion_possible`, not `shot_likely`.
+- Global drift under 0.75 R per step is reported as `no_event`: it is below the scene-motion floor.
+- Confidence is a designed score, not a calibrated probability; it saturates at 0.95.
+- `hold_frames` (3) is a fixed quiet window: a very slow roll can split one shot into two episodes.
+- The C# `SessionLog` mirrors the Python retention rules but shares no code with them; only the
+  Python side is executed here.
+
+### 13.8 Recommended next phase
+
+Phase 10: **validate the event detector against real captures** — record a few hundred frames with
+the existing capture path, label the breaks (and the non-breaks), and re-measure the matrix in §13.5
+on that footage before any threshold is tuned further. Only after that does a prediction or physics
+layer have anything honest to stand on. Still excluded: memory reading, injection, hooks, gameplay
+input.

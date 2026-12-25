@@ -10,6 +10,7 @@ using OverlayAssistant.Core.Capture;
 using OverlayAssistant.Core.Cue;
 using OverlayAssistant.Core.Detection;
 using OverlayAssistant.Core.Diagnostics;
+using OverlayAssistant.Core.Events;
 using OverlayAssistant.Core.Hotkeys;
 using OverlayAssistant.Core.Tracking;
 
@@ -30,12 +31,16 @@ public partial class ControlPanelWindow : Window
     private readonly TableDetectionService _detection;
     private readonly BallTrackingService _ballTracking;
     private readonly CueDetectionService _cue;
+    private readonly ShotEventService _events;
     private readonly CancellationTokenSource _trackCancellation = new();
     private DispatcherTimer? _trackTimer;
     private bool _trackBusy;
     private bool _showTrackLabels = true;
     private bool _showCueLabels = true;
     private bool _cueBusy;
+    private bool _eventBusy;
+    private bool _showEventPanel = true;
+    private bool _autoAnalyseEvents;
     private CancellationTokenSource? _detectionCancellation;
     // Starts suppressed so control events raised inside InitializeComponent cannot
     // overwrite the settings that were just loaded from disk.
@@ -46,13 +51,15 @@ public partial class ControlPanelWindow : Window
         InMemoryLogSink log,
         TableDetectionService detection,
         BallTrackingService ballTracking,
-        CueDetectionService cue)
+        CueDetectionService cue,
+        ShotEventService events)
     {
         _host = host ?? throw new ArgumentNullException(nameof(host));
         _log = log ?? throw new ArgumentNullException(nameof(log));
         _detection = detection ?? throw new ArgumentNullException(nameof(detection));
         _ballTracking = ballTracking ?? throw new ArgumentNullException(nameof(ballTracking));
         _cue = cue ?? throw new ArgumentNullException(nameof(cue));
+        _events = events ?? throw new ArgumentNullException(nameof(events));
 
         InitializeComponent();
 
@@ -95,6 +102,8 @@ public partial class ControlPanelWindow : Window
         ShowHideButton.Content = _host.IsOverlayVisible ? "Hide overlay" : "Show overlay";
         TrackIdsCheck.IsChecked = _showTrackLabels;
         CueLabelsCheck.IsChecked = _showCueLabels;
+        EventPanelCheck.IsChecked = _showEventPanel;
+        AutoEventCheck.IsChecked = _autoAnalyseEvents;
     }
 
     private void OnHostStateChanged()
@@ -415,6 +424,11 @@ public partial class ControlPanelWindow : Window
                 .ConfigureAwait(true);
 
             ApplyTrackingUpdate(update);
+
+            if (_autoAnalyseEvents)
+            {
+                await AnalyseEventsAsync().ConfigureAwait(true);
+            }
         }
         catch (OperationCanceledException)
         {
@@ -454,6 +468,13 @@ public partial class ControlPanelWindow : Window
             // No capture or no tracker run: keep whatever was drawn and say so.
             BallTrackingListText.Text = "No frame was analysed; the previous ids are unchanged.";
             return;
+        }
+
+        // Cheap and synchronous: one payload is appended to the bounded window for the next
+        // shot-event analysis. Nothing is analysed and no process is started here.
+        if (!tracking.IsFailure)
+        {
+            _events.AddTrackingFrame(tracking);
         }
 
         if (tracking.IsFailure)
@@ -504,6 +525,125 @@ public partial class ControlPanelWindow : Window
         _host.ClearCue();
         CueStatusText.Text = "Cue cleared; no cue ball or stick is drawn.";
         CueListText.Text = string.Empty;
+    }
+
+    private async void AnalyseEventsButton_Click(object sender, RoutedEventArgs e)
+    {
+        await AnalyseEventsAsync().ConfigureAwait(true);
+    }
+
+    private void ClearEventLogButton_Click(object sender, RoutedEventArgs e)
+    {
+        _events.Log.Clear();
+        _events.ResetWindow();
+        _host.ClearEvents();
+        EventStatusText.Text = "Session log cleared; the next analysis starts a new history.";
+        EventListText.Text = string.Empty;
+    }
+
+    private void EventPanelCheck_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_suppressControlEvents)
+        {
+            return;
+        }
+
+        _showEventPanel = EventPanelCheck.IsChecked == true;
+        _host.SetEventPanelVisible(_showEventPanel);
+
+        if (!_showEventPanel)
+        {
+            EventStatusText.Text = "Event panel hidden; analysis and logging continue.";
+            return;
+        }
+
+        // Show the history again straight away rather than waiting for the next analysis.
+        var summary = _events.Log.Summary();
+        _host.ShowEvents(summary.Recent, DescribeEventCaption(summary));
+    }
+
+    private void AutoEventCheck_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_suppressControlEvents)
+        {
+            return;
+        }
+
+        _autoAnalyseEvents = AutoEventCheck.IsChecked == true;
+    }
+
+    /// <summary>
+    /// Runs the shot-event detector over the buffered frames and shows the answer. One analysis at
+    /// a time; a failure is shown as a failure and never as "no event".
+    /// </summary>
+    private async Task AnalyseEventsAsync()
+    {
+        if (_eventBusy)
+        {
+            return;
+        }
+
+        if (!_events.IsConfigured)
+        {
+            EventStatusText.Text = "Shot-event detection is not configured: run from a repository " +
+                                   "checkout with Python available, or set OVERLAY_DETECTOR_PYTHON.";
+            return;
+        }
+
+        if (_events.BufferedFrames < 4)
+        {
+            EventStatusText.Text = $"{_events.BufferedFrames} tracked frame(s) buffered; at least " +
+                                   "4 are needed before any event can be decided.";
+            return;
+        }
+
+        _eventBusy = true;
+        AnalyseEventsButton.IsEnabled = false;
+
+        try
+        {
+            var result = await _events
+                .AnalyzeAsync(CancellationToken.None)
+                .ConfigureAwait(true);
+
+            ApplyEventResult(result);
+        }
+        catch (Exception ex)
+        {
+            // The previous panel stays as it is; this is a failure, not an empty history.
+            EventStatusText.Text = $"Shot-event analysis failed: {ex.Message}";
+            _host.ShowEvents(
+                _events.Log.Summary().Recent,
+                "analysis failed - see the log");
+        }
+        finally
+        {
+            _eventBusy = false;
+            AnalyseEventsButton.IsEnabled = true;
+        }
+    }
+
+    private void ApplyEventResult(ShotEventResult result)
+    {
+        EventStatusText.Text = result.Describe();
+
+        var summary = _events.Log.Summary();
+        EventListText.Text = summary.Recent.Count == 0
+            ? string.Empty
+            : string.Join(Environment.NewLine, summary.Recent.Select(entry => entry.Describe()));
+
+        _host.ShowEvents(summary.Recent, DescribeEventCaption(summary));
+    }
+
+    private static string DescribeEventCaption(SessionLogSummary summary)
+    {
+        var shots = summary.StatusCounts.TryGetValue("shot_likely", out var found) ? found : 0;
+        var motion = summary.StatusCounts.TryGetValue("motion_possible", out var possible)
+            ? possible
+            : 0;
+
+        return $"{summary.Total} entr{(summary.Total == 1 ? "y" : "ies")} | " +
+               $"{shots} shot, {motion} uncertain";
     }
 
     private void CueLabelsCheck_Changed(object sender, RoutedEventArgs e)

@@ -436,3 +436,224 @@ draws nothing and says why in the status text — it is never shown as "no cue o
 - Windows-only paths (GDI capture, the WPF cue layer, mixed-DPI projection, the control-panel
   buttons) are **unverified**: there is no .NET SDK in this environment, so the C# is reviewed
   statically (`overlay/tools/check_static.py`) and not compiled.
+
+---
+
+## Phase 9 — shot events and session log
+
+Two new, independent components turn the tracked ball positions into an event history:
+
+| Component | File | Job |
+|---|---|---|
+| Shot-event detection | `tools/shot_events.py` | Decides whether the observed motion supports "a shot started", and now |
+| Session logging | `tools/session_log.py` | Stores the answer in a bounded, non-blocking history |
+
+Neither component looks at an image. Detection reads the *observations* the tracker already
+produces (`ball_tracking.TrackingResult.to_dict()`) and, when a caller has one, the cue result
+(`cue_detection.CueDetectionResult.as_dict()`). Logging knows nothing about detection: it stores any
+entry with a status, a confidence and a timestamp. That separation is what makes each testable on
+its own — the detector is tested on hand-built observation sequences, and the log on hand-built
+entries as well as on real detector output.
+
+No shot prediction, no physics, no target, no input, no memory read: the same exclusions as every
+earlier phase.
+
+### Statuses
+
+| Status | Exit | Meaning |
+|---|---|---|
+| `shot_likely` | 0 | Sudden, lasting relative motion of several balls |
+| `motion_possible` | 5 | Motion was seen, but the evidence does not support "shot" |
+| `no_event` | 2 | The frames were analysed and nothing moved (or everything moved together) |
+| `insufficient_data` | 4 | Too few usable frames to decide anything — no event is claimed |
+| `invalid_input` | 3 | The observations could not be read |
+| `processing_error` | 3 | The tracking stage failed, so nothing was decided |
+
+Three rules keep a camera pan, a dropped frame, a tracker id swap or a shaky capture out of the
+event list:
+
+1. **Global motion is subtracted.** Each ball's displacement is measured against the median
+   displacement of every commonly-tracked ball. A capture or scene shift moves all balls by the same
+   vector, so the *relative* motion is ~0 and the step is reported as `global_motion` — possible
+   scene motion, never a shot.
+2. **The onset must be sudden.** The smoothed (EMA) relative speed is compared with the smoothed
+   speed a few steps earlier. Motion that spends more than `max_onset_steps` steps climbing from
+   "idle" to "moving" is `gradual` — a rolling ball, a drifting camera, a scene already in play.
+3. **A burst must last.** `onset_steps` consecutive steps above the motion threshold are required;
+   a one-frame spike is `short_burst`, and a single moving ball is `single_ball`, because one track
+   jumping is far more often an artefact than a shot.
+
+**Failures and uncertainty are explicit.** A frame whose tracking failed is counted in
+`frames_failed`, breaks the step chain (no displacement is measured across it), closes any open
+episode with `ended_by_failure`, and is never turned into "nothing moved". If failures exceed
+`max_failure_fraction` of the input, a `shot_likely` answer is downgraded to `motion_possible`
+(`reason="unreliable_input"`). With too little input the status is `insufficient_data` (or
+`processing_error`) and the event list is empty — the status and the list can never contradict each
+other.
+
+### Confidence and evidence
+
+Confidence is a weighted score in [0, 1] over four normalised pieces of evidence — smoothed relative
+speed (0.34), suddenness ratio (0.30), number of moving balls (0.20) and cue-stick evidence (0.16).
+When no cue payload is available the cue weight is removed and the rest is renormalised
+(`diagnostics.cue_used = false`). The score saturates at `max_confidence` (0.95) because it is a
+designed score, not a calibrated probability.
+
+Cue evidence is a bonus, never a requirement: a stick visible as the balls start and gone afterwards
+scores 1.0, a stick visible throughout 0.85, no stick in a cue payload that ran 0.25, no cue payload
+at all renormalises. It is recorded per event (`stick_before`, `stick_after`, `cue_status`,
+`cue_status_after`, `score`) so the reasoning can be re-read.
+
+Every event records `event_id`, `status`, `kind`, `confidence`, `started_at`/`ended_at`,
+`start_frame`/`end_frame`, `steps`, the moved tracks (`track_id`, colour family, `from`, `to`,
+displacement in pixels and in ball radii), the cue evidence and an `evidence` dictionary with the
+peak numbers that decided the verdict. `kind` is the most specific thing seen in the episode:
+`sudden_motion`, `single_ball`, `gradual`, `short_burst`, `weak_onset`, `low_confidence`,
+`already_moving` or `global_motion`.
+
+### Configuration that matters
+
+Distances are in **ball radii per step**, not pixels, so the thresholds do not change with the
+captured table size. The defaults:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `min_frames` | 4 | Usable frames needed before any verdict |
+| `min_common_tracks` | 2 | Balls tracked in both frames of a step |
+| `history_steps` | 16 | Smoothed-speed history kept for the onset comparison |
+| `min_ball_motion_radii` | 0.75 | A ball below this per step is not "moving" |
+| `min_moving_balls` | 2 | Balls that must move at once |
+| `idle_motion_radii` | 0.35 | Below this the scene is idle |
+| `suddenness_ratio` | 2.5 | Current smoothed speed / earlier speed |
+| `onset_steps` | 2 | Consecutive moving steps needed |
+| `max_onset_steps` | 3 | Steps allowed to climb from idle to moving |
+| `smoothing_alpha` | 0.5 | EMA weight of the newest step |
+| `baseline_frames` | 3 | History the onset is compared against |
+| `hold_frames` | 3 | Quiet steps before an episode is closed |
+| `jitter_global_radii` | 0.75 | Shared shift that counts as scene motion |
+| `jitter_relative_radii` | 0.35 | Relative motion still explained by that shift |
+| `max_step` | 3 | Larger frame gaps are not measured across |
+| `max_failure_fraction` | 0.5 | Failed-frame share that forces a downgrade |
+| `max_consecutive_failures` | 2 | Failed run recorded as `consecutive_failures` in diagnostics |
+| `gap_confidence_penalty` | 0.85 | Confidence factor per dropped frame in a step |
+| `min_shot_confidence` | 0.55 | Below this a shot is not claimed |
+| `ambiguous_confidence_floor` | 0.30 | Below this it is not even possible motion |
+| `max_confidence` | 0.95 | Score saturation |
+| `max_tracks_in_event` | 16 | Payload bound |
+
+### Session logging
+
+`SessionLog` keeps a bounded in-memory history and, when a path is given, appends one JSON object per
+entry to a JSONL file:
+
+- **Bounded in memory** by `max_entries` (200). Every eviction is counted in `dropped_entries`, so a
+  truncated history is never presented as complete.
+- **Bounded on disk** by `max_file_bytes` (1 MB): when the file grows past the cap the writer rewrites
+  it with the newest lines that still fit, never more than `max_entries`.
+- **Non-blocking**: `append()` takes a short lock and hands the serialised line to a bounded queue
+  that a background thread drains. If the queue is full the line is dropped *and counted*
+  (`dropped_file_entries`) instead of waiting, so a slow disk cannot stall capture or rendering. Only
+  `flush()`/`close()` wait, and no capture path calls them.
+- **No pixels**: entries hold a sequence number, timestamps, status, confidence, event id, frames,
+  a one-line summary, the moved tracks (ids, from/to, distances), the cue-stick evidence when the
+  detector had any (stick before/after, confidence, orientation, tip, association) and the evidence
+  numbers. No image, no screenshot, no video and no frame path is ever stored.
+  `include_positions=False` (CLI `--no-positions`) keeps the ids and distances and drops the
+  coordinates; `include_evidence=False` drops the evidence dictionaries.
+- **Size**: a cue-free break event is 1 961 bytes as JSON, 2 218 bytes with cue evidence (8 moved
+  tracks) — small because it is numbers, ids and timestamps only.
+
+The panel shows the status and the newest summaries; the file (when enabled) is the durable record.
+Nothing is retained between runs in the app: the in-memory log starts empty every launch.
+
+### Command line
+
+```bash
+# detect events in a window of tracking payloads
+python3 tools/shot_events.py --tracking frames.json --json events.json
+python3 tools/shot_events.py --input frames.json --cue cue.json --json events.json
+python3 tools/shot_events.py --tracking frames.json --min-confidence 0.7 --config shot.json
+# record the answer in a bounded log
+python3 tools/session_log.py --input events.json --append-to session.jsonl --json summary.json
+python3 tools/session_log.py --input events.json --keep 50 --no-positions --append-to session.jsonl
+```
+
+`--tracking` / `--input` accept `{"frames": [...]}`, a bare list, or one frame object; each frame is
+either a tracking payload (with optional sibling `cue` and `timestamp`) or
+`{"frame_index", "timestamp", "tracking", "cue"}`. Exit codes are the status table above
+(`--min-confidence` above the confidence cap lifts the cap with it, so the override means what it
+says).
+
+### Tests
+
+```bash
+python3 -m unittest tests.test_shot_events     # 65 tests
+python3 -m unittest tests.test_session_log     # 37 tests
+python3 -m unittest discover -s tests -p 'test_*.py'   # 305 tests, whole Python suite
+```
+
+`tests/shot_scene.py` builds deterministic observation sequences — stationary, small per-ball
+jitter, camera jitter, camera pan, sudden break, gradual ramp, single ball, id swap, one-step burst —
+and helpers that drop frames, leave a large gap, mark tracks lost and replace frames with failures.
+The tests cover positive, negative, ambiguous, damaged-input, configuration, payload, CLI and
+integration cases, including a real pipeline test that renders frames, runs `ball_detection` and
+`ball_tracking`, and expects the break to be found.
+
+Behaviour of the detector on that matrix (all synthetic):
+
+| Scenario | Status | Kind | Confidence |
+|---|---|---|---|
+| stationary | `no_event` | — | — |
+| per-ball jitter, 2 px | `no_event` | — | — |
+| camera jitter, 10 px | `motion_possible` | `global_motion` | 0.68 |
+| camera pan, 8 px/frame | `motion_possible` | `global_motion` | 0.38 |
+| sudden break | `shot_likely` | `sudden_motion` | 0.75 |
+| gradual ramp | `motion_possible` | `gradual` | 0.64 |
+| a single ball | `motion_possible` | `single_ball` | 0.42 |
+| id swap | `motion_possible` | `short_burst` | 0.76 |
+| one-step burst | `motion_possible` | `short_burst` | 0.63 |
+| break, 1 dropped frame | `shot_likely` | `sudden_motion` | 0.75 |
+| break, 6-frame gap | `motion_possible` | `short_burst` | 0.55 |
+| break, 2 tracks lost | `shot_likely` | `sudden_motion` | 0.69 |
+| break, 2 failed frames | `shot_likely` | `sudden_motion` | 0.75 |
+| break + cue stick withdrawn | `shot_likely` | `sudden_motion` | 0.79 |
+| break, 11 of 20 frames failed | `motion_possible` | `sudden_motion` | 0.75 (downgraded) |
+
+Detection on a 12-frame window takes a median of 0.70 ms (max 1.12 ms) on this machine; the log
+absorbs 2 000 results (4 000 entries, against a 500-entry cap) in 46 ms — ≈43 000 results/s — with no
+file I/O on the calling thread.
+
+### Using it in the app
+
+The control panel's **Shot events & session log** group buffers every tracked frame automatically
+(cheap, in-memory), then:
+
+- **Analyse window** runs `tools/shot_events.py` over the buffered frames and shows the verdict;
+- **Analyse after each tracked frame** does the same automatically once a frame is tracked;
+- **Show event panel** toggles the overlay's session-history panel — a small slate text panel in the
+  top-right corner with a coloured status bar per entry. It is text, not geometry, so it cannot be
+  mistaken for tracked balls (mint circles), the cue stick (warm shaft), the table boundary (amber
+  polygon) or the calibration fixture (blue test rings), and the fixture hides itself while it is on
+  screen;
+- **Clear log** empties the history (sequence numbers keep counting up).
+
+The verdict, the counts and the newest entries are also written to the panel's status text, so
+nothing depends on the overlay being visible.
+
+### Known limitations
+
+- Every number above is synthetic. There is no real 8 Ball Pool capture in this repository, so the
+  behaviour on real HUDs, motion blur, compression artefacts and a real break is unknown.
+- A per-ball independent tracking error larger than `min_ball_motion_radii` (0.75 radii) is
+  indistinguishable from a ball moving: the detector assumes one tracker, one scene.
+- A gap larger than `max_step` frames is never measured across, so a shot whose whole onset falls
+  inside a long gap is reported as `motion_possible`, not `shot_likely`.
+- A global drift below `jitter_global_radii` (0.75 radii per step) is reported as `no_event`: the
+  threshold bounds what counts as scene motion at all.
+- Confidence is a designed score, not a probability: it saturates at 0.95 and was not calibrated
+  against labelled footage.
+- The event boundary (`hold_frames`) is a fixed quiet window, not a model of when a table comes to
+  rest; a very slow roll can split one shot into two episodes.
+- Everything Windows-only (the WPF panel, `SessionLog`, the client, the frame window, the overlay
+  panel) is **unverified**: there is no .NET SDK in this environment, so the C# is reviewed
+  statically and not compiled.

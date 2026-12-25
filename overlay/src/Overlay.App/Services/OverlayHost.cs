@@ -10,6 +10,7 @@ using OverlayAssistant.Core.Geometry;
 using OverlayAssistant.Core.Hotkeys;
 using OverlayAssistant.Core.Settings;
 using OverlayAssistant.Core.Cue;
+using OverlayAssistant.Core.Events;
 using OverlayAssistant.Core.Tracking;
 
 namespace OverlayAssistant.App.Services;
@@ -57,6 +58,8 @@ public sealed class OverlayHost : IDisposable
     /// <summary>Raised when the cue ball or the cue stick is shown or cleared.</summary>
     public event Action? CueChanged;
 
+    public event Action? EventsChanged;
+
     public event Action? HotkeysChanged;
 
     public IReadOnlyList<HotkeyRegistrationResult> LastHotkeyResults { get; private set; } =
@@ -70,6 +73,9 @@ public sealed class OverlayHost : IDisposable
 
     /// <summary>True while a cue ball or a cue stick is drawn on the overlay.</summary>
     public bool HasCue { get; private set; }
+
+    /// <summary>True when the session-history panel has something to show.</summary>
+    public bool HasEventPanel { get; private set; }
 
     /// <summary>Physical bounds the overlay currently covers, used to project detections.</summary>
     public PhysicalRect OverlayBounds => Overlay.PhysicalBounds;
@@ -395,6 +401,39 @@ public sealed class OverlayHost : IDisposable
 
     /// <summary>Turns the cue text chips on or off; the drawn cue itself is unchanged.</summary>
     public void SetCueLabelsVisible(bool visible) => Overlay.SetCueLabelsVisible(visible);
+
+    /// <summary>
+    /// Shows the session-history panel: the newest event entries plus the current verdict. The
+    /// overlay is started if needed, so a verdict is visible as soon as it exists.
+    /// </summary>
+    public void ShowEvents(IReadOnlyList<SessionEntry> entries, string caption)
+    {
+        if (entries is null)
+        {
+            throw new ArgumentNullException(nameof(entries));
+        }
+
+        if (!IsRunning)
+        {
+            StartOverlay();
+        }
+
+        Overlay.ShowEvents(entries, caption);
+        HasEventPanel = Overlay.HasEventPanel;
+        EventsChanged?.Invoke();
+        StateChanged?.Invoke();
+    }
+
+    public void ClearEvents()
+    {
+        Overlay.ClearEvents();
+        HasEventPanel = false;
+        EventsChanged?.Invoke();
+        StateChanged?.Invoke();
+    }
+
+    /// <summary>Turns the whole session-history panel on or off.</summary>
+    public void SetEventPanelVisible(bool visible) => Overlay.SetEventPanelVisible(visible);
 
     public void Dispose()
     {

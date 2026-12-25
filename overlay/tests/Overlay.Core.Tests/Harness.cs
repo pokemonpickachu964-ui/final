@@ -130,6 +130,9 @@ public static class Program
             ("CueDetectorClient", CueDetectorClientTests.Run),
             ("CueDetectionCoordinator", CueDetectionCoordinatorTests.Run),
             ("CueOverlayGeometry", CueOverlayGeometryTests.Run),
+            ("ShotEventParsing", ShotEventParsingTests.Run),
+            ("ShotEventClient", ShotEventClientTests.Run),
+            ("SessionLog", SessionLogTests.Run),
         };
 
         foreach (var suite in suites)

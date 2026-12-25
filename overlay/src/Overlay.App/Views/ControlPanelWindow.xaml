@@ -190,6 +190,47 @@
                 </StackPanel>
             </GroupBox>
 
+            <GroupBox Header="Shot events &amp; session log" Margin="0,0,0,8">
+                <StackPanel Margin="6">
+                    <TextBlock FontSize="11"
+                               Foreground="#555555"
+                               TextWrapping="Wrap"
+                               Text="Buffers the tracked frames and asks tools/shot_events.py which shot events the motion supports, then records a bounded, timestamped history. Sudden multi-ball motion with cue evidence is a likely shot; camera drift, one moving ball and short bursts are reported as possible motion; failed frames are reported as failures. No shot direction, physics or input is produced, and no image is stored." />
+                    <UniformGrid Columns="2" Margin="0,6,0,0">
+                        <Button x:Name="AnalyseEventsButton"
+                                Content="Analyse window"
+                                Margin="0,0,4,0"
+                                Padding="6"
+                                Click="AnalyseEventsButton_Click" />
+                        <Button x:Name="ClearEventLogButton"
+                                Content="Clear log"
+                                Margin="4,0,0,0"
+                                Padding="6"
+                                Click="ClearEventLogButton_Click" />
+                    </UniformGrid>
+                    <CheckBox x:Name="EventPanelCheck"
+                              Content="Show event panel"
+                              Margin="0,6,0,0"
+                              Checked="EventPanelCheck_Changed"
+                              Unchecked="EventPanelCheck_Changed" />
+                    <CheckBox x:Name="AutoEventCheck"
+                              Content="Analyse after each tracked frame"
+                              Margin="0,4,0,0"
+                              Checked="AutoEventCheck_Changed"
+                              Unchecked="AutoEventCheck_Changed" />
+                    <TextBlock x:Name="EventStatusText"
+                               Margin="0,6,0,0"
+                               FontSize="11"
+                               TextWrapping="Wrap"
+                               Text="No shot-event analysis has run yet." />
+                    <TextBlock x:Name="EventListText"
+                               Margin="0,4,0,0"
+                               FontSize="11"
+                               TextWrapping="Wrap"
+                               Text="" />
+                </StackPanel>
+            </GroupBox>
+
             <GroupBox Header="Hotkeys" Margin="0,0,0,8">
                 <StackPanel Margin="6">
                     <TextBlock Text="Show / hide overlay" FontSize="11" />

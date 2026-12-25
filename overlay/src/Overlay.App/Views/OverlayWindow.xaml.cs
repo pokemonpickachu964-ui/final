@@ -7,6 +7,7 @@ using System.Windows.Media;
 using OverlayAssistant.App.Interop;
 using OverlayAssistant.Core.Cue;
 using OverlayAssistant.Core.Diagnostics;
+using OverlayAssistant.Core.Events;
 using OverlayAssistant.Core.Geometry;
 using OverlayAssistant.Core.Settings;
 using OverlayAssistant.Core.Tracking;
@@ -27,6 +28,7 @@ public partial class OverlayWindow : Window
     private PhysicalRect _dragStartBounds = PhysicalRect.Empty;
     private bool _showTrackLabels = true;
     private bool _showCueLabels = true;
+    private bool _showEventPanel = true;
 
     public OverlayWindow(ILogSink log)
     {
@@ -260,6 +262,48 @@ public partial class OverlayWindow : Window
         CueLayer.SetLabelsVisible(visible);
     }
 
+    /// <summary>
+    /// Shows the session-history panel (text only, top-right). A caption is drawn even when the
+    /// history is empty, so "nothing has been analysed" is visible instead of being blank.
+    /// </summary>
+    public void ShowEvents(IReadOnlyList<SessionEntry> entries, string caption)
+    {
+        if (entries is null)
+        {
+            throw new ArgumentNullException(nameof(entries));
+        }
+
+        if (!_showEventPanel)
+        {
+            return;
+        }
+
+        EventLayer.Show(entries, caption, DpiScale);
+        UpdateCalibrationVisibility();
+        _log.Info("Session history drawn.", $"{entries.Count} entry/entries: {caption}");
+    }
+
+    /// <summary>Removes the session-history panel.</summary>
+    public void ClearEvents()
+    {
+        EventLayer.Clear();
+        UpdateCalibrationVisibility();
+    }
+
+    /// <summary>Turns the whole session-history panel on or off.</summary>
+    public void SetEventPanelVisible(bool visible)
+    {
+        _showEventPanel = visible;
+        if (!visible)
+        {
+            EventLayer.Clear();
+        }
+
+        UpdateCalibrationVisibility();
+    }
+
+    public bool HasEventPanel => _showEventPanel && EventLayer.HasEntries;
+
     public bool HasDetectionBoundary => DetectionLayer.HasBoundary;
 
     public bool HasTrackedBalls => TrackingLayer.HasBalls;
@@ -272,7 +316,8 @@ public partial class OverlayWindow : Window
     /// </summary>
     private void UpdateCalibrationVisibility()
     {
-        var hideFixture = DetectionLayer.HasBoundary || TrackingLayer.HasBalls || CueLayer.HasCue;
+        var hideFixture = DetectionLayer.HasBoundary || TrackingLayer.HasBalls || CueLayer.HasCue ||
+                          EventLayer.HasEntries;
         Surface.Visibility = hideFixture ? Visibility.Collapsed : Visibility.Visible;
 
         if (!hideFixture)
