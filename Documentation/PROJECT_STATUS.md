@@ -6,7 +6,7 @@ Audit of the existing repository, with only executed results recorded.
 - **Audit date:** 2026-12-25
 - **Working tree:** clean before the audit; the only change made by the audit is this file
 - **Detector status:** frozen at `d3d254f` — this audit did not touch it
-- **Latest phase:** §15 (Phase 11 — continuous-capture validation: blocked on data, tooling and baseline verified); §11 lists the next steps
+- **Latest phase:** §15 (Phase 11 — closed as blocked on external data; intake tooling and baseline verified, replay stage now under test); §11 lists the next steps
 - **Detailed detector/dataset evidence:** `Documentation/PROJECT_SUMMARY.md` (single source of truth)
 
 Environment used for every command below:
@@ -1006,7 +1006,12 @@ only then tune — on the dev split, with the holdout untouched until the end. A
 come with a before/after table from that split. Still excluded: prediction, physics, gameplay
 input, memory reading, injection, hooks.
 
-## 15. Phase 11 — validating on continuous real captures (blocked on data)
+## 15. Phase 11 — validating on continuous real captures (closed: blocked on data)
+
+**Status: closed as blocked on external data** (operator's direction). No licensed gameplay
+recording is available to this project, so the phase cannot finish, **no Phase 12 detector tuning
+will be attempted**, and no real-world accuracy is claimed. §15.9 records what was completed
+afterwards without footage; the intake tooling in §15.2 stays for the day a recording exists.
 
 Goal: measure the detector on continuous, permitted gameplay recordings containing real strikes.
 **Outcome: blocked on data.** No recording that meets §14.7 exists in this environment, none was
@@ -1069,7 +1074,9 @@ python3 tools/capture_corpus.py accept --corpus /tmp/…/corpus.json      # NOT 
 python3 tools/capture_corpus.py purge --corpus /tmp/…/corpus.json --yes # removed 30 frames
 python3 -m unittest tests.test_capture_corpus  # 54 tests OK
 python3 -m unittest tests.test_evaluate_events # 26 tests OK
-python3 -m unittest discover -s tests -p 'test_*.py'   # 410 tests OK, 35.0 s
+python3 -m unittest tests.test_replay_events   # 26 tests OK (added in §15.9)
+python3 -m unittest tests.test_eval_fixtures   # 8 tests OK (added in §15.9)
+python3 -m unittest discover -s tests -p 'test_*.py'   # 444 tests OK, 34.5 s
 cd overlay && python3 tools/check_static.py    # cs=87 xaml=3 csproj=3 sln=1 namespaces=16 types=154 suites=23, OK
 ```
 
@@ -1113,3 +1120,49 @@ operator (`build --from-video`, `--split dev` / `holdout`, different skin or res
 `accept` until it prints ACCEPTED, labelled with `label_corpus.py`, replayed and evaluated per
 recording. Only then does a narrowly scoped detector change make sense — on dev alone, with the
 holdout run once at the end and the before/after table reported in full.
+
+### 15.9 Closure: work completed after the phase was closed
+
+Phase 11 is closed as blocked on external data. With no recording available, the only work worth
+doing was to make the existing behaviour harder to regress, so a line-tracer run over the whole test
+suite (a throwaway script, not committed) was used to rank `tools/` by executed lines. It found the
+real gap: **`tools/replay_events.py` and `tools/eval_fixtures.py` had 0 % test coverage** - the two
+modules that carry the reproducibility claim of Phases 10 and 11, which had only ever been exercised
+by hand during the replay runs.
+
+| Module | Before | After |
+|---|---|---|
+| `tools/replay_events.py` | 0.0 % | **95.0 %** |
+| `tools/eval_fixtures.py` | 0.0 % | **97.6 %** |
+| `tools/capture_corpus.py` | 89.3 % | 89.4 % |
+| `tools/evaluate_events.py` | 88.3 % | 88.3 % |
+| `tools/label_corpus.py` | 86.4 % | 86.4 % |
+| `tools/shot_events.py` | 96.5 % | 96.6 % |
+| all of `tools/` | 78.6 % | **84.5 %** (7 052 / 8 344 executable lines) |
+
+Added:
+
+| File | Tests | What it pins |
+|---|---|---|
+| `tests/test_replay_events.py` | 26 | payload round-trip and byte stability; timestamp derivation (recorded / rate-derived / absent); detector-config source labels and refusals; `stable_detection` dropping `processed_at`; two replays producing identical payload and detection bytes; `--only` / `--limit`; missing payloads; the vision stage on generated frames with and without cue evidence; `redetect` reproduction, override, wrong-directory refusal and CLI |
+| `tests/test_eval_fixtures.py` | 8 | the synthetic baseline the Phase 10 report quotes (13 scenes, tp 3 / fp 0 / fn 2, precision 1.000, recall 0.600, FPR 0.000, 7 of 8 matched, accuracy 0.6154, dev 1.000 / holdout 0.500, one damaged window); that the fixtures never import the detector; that the split is the documented one; that the -1 frame timing bias is the documented convention |
+
+**No defect was found in `replay_events.py` or `eval_fixtures.py` while writing these tests, and no
+tool changed behaviour in this round**: the gap was the absence of tests, not wrong behaviour. (The
+one real defect of this class, `verify` failing to resolve payload-only paths, was found and fixed
+during Phase 11 proper, §15.2.)
+
+One behaviour is now explicitly tested rather than left implicit: `syn-break-failed-frames` keeps a
+`shot_likely` *event* (so it matches at event level) while its *sequence* verdict is downgraded to
+`motion_possible`, so it counts as a missed shot claim. The sequence-level and event-level tables
+disagree there by design, and §15.4's numbers depend on that distinction.
+
+Verification after the additions: `python3 -m unittest discover -s tests -p 'test_*.py'` ->
+**444 tests OK (34.5 s)**; `cd overlay && python3 tools/check_static.py` -> OK (`cs=87 xaml=3
+csproj=3 sln=1 namespaces=16 types=154 suites=23`). No tool changed behaviour apart from the two
+defects above; no detector default changed; no new number is claimed.
+
+What remains that needs no footage is low value and is deliberately not done: consolidating nine
+phase sections of prose, or raising `baseline_detector.py` from 21 % (a Phase 4 training/evaluation
+script documented as a command, not a library). Neither changes any answer this repository gives.
+**The next useful step is the recording described in §15.7.**

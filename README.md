@@ -885,13 +885,18 @@ ambiguous exclusion, timing tolerance, damaged sequences, grouping, refusals, de
 
 ---
 
-## Phase 11 — validating on continuous real captures (blocked on data)
+## Phase 11 — validating on continuous real captures (closed: blocked on data)
 
-This phase was asked to measure shot-event detection on **continuous, permitted gameplay
-recordings** with real strikes in them. **No such recording exists in this environment and none was
-invented.** The detector, its defaults and every Phase 10 number are unchanged; what this phase adds
-is the intake and acceptance tooling a real recording needs, the evidence that the existing corpus
-fails the capture requirements, and a re-verified baseline.
+> **Status: closed as blocked on external data**, at the operator's direction. No licensed gameplay
+> recording is available to this project, so Phase 11 cannot finish, **no Phase 12 detector tuning
+> will be attempted**, and no real-world accuracy is claimed. The detector, its defaults and every
+> Phase 10 number are unchanged. The tooling below stays for the day a recording exists; what could
+> still be done without footage was done instead (see "Closing the phase" at the end).
+
+The phase was asked to measure shot-event detection on **continuous, permitted gameplay recordings**
+with real strikes in them. **No such recording exists in this environment and none was invented.**
+What the phase added is the intake and acceptance tooling a real recording needs, the evidence that
+the existing corpus fails the capture requirements, and a re-verified baseline.
 
 ### The footage search, and why it came up empty
 
@@ -1006,7 +1011,9 @@ footage, and it is not committed; the unit tests build their own in a temporary 
 ```bash
 python3 -m unittest tests.test_capture_corpus    # 54 tests
 python3 -m unittest tests.test_evaluate_events   # 26 tests
-python3 -m unittest discover -s tests -p 'test_*.py'   # 410 tests, whole Python suite
+python3 -m unittest tests.test_replay_events     # 26 tests
+python3 -m unittest tests.test_eval_fixtures     # 8 tests
+python3 -m unittest discover -s tests -p 'test_*.py'   # 444 tests, whole Python suite
 cd overlay && python3 tools/check_static.py      # unchanged: cs=87 … suites=23, OK
 ```
 
@@ -1026,3 +1033,44 @@ a guard that the committed Phase 10 metrics still reproduce.
 - Windows/.NET remains **unverified** (no SDK here); the exact commands are unchanged:
   `dotnet build .\overlay\OverlayAssistant.sln -c Release` and
   `dotnet run --project .\overlay\tests\Overlay.Core.Tests\Overlay.Core.Tests.csproj -c Release`.
+
+### Closing the phase: what was done instead
+
+With footage off the table, the only work worth doing was to make what already exists harder to
+regress. A line-tracer run over the whole suite (a throwaway script, not committed) ranked the tools
+by what the tests actually execute and found the real gap: **`tools/replay_events.py` had 0 % test
+coverage and `tools/eval_fixtures.py` 0 %** — the two modules that carry the reproducibility claim
+of Phases 10 and 11. They had only ever been exercised by hand.
+
+| Module | Before | After |
+|---|---|---|
+| `tools/replay_events.py` | 0.0 % | **95.0 %** |
+| `tools/eval_fixtures.py` | 0.0 % | **97.6 %** |
+| `tools/capture_corpus.py` | 89.3 % | 89.4 % |
+| `tools/evaluate_events.py` | 88.3 % | 88.3 % |
+| all of `tools/` | 78.6 % | **84.5 %** (7 052 / 8 344 executable lines) |
+
+`tests/test_replay_events.py` (26 tests) now pins the stage that turns frames into payloads and
+payloads into detections: payload round-trip and byte stability, timestamp derivation (recorded,
+rate-derived, absent), detector-config sources and refusals, `stable_detection` dropping
+`processed_at`, two replays producing identical payload and detection bytes, `--only`/`--limit`
+selection, missing payloads, the vision stage on generated frames with and without cue evidence, and
+`redetect` (reproduction, override, wrong-directory refusal, CLI).
+
+`tests/test_eval_fixtures.py` (8 tests) freezes the synthetic baseline the Phase 10 report quotes:
+13 scenes, shot precision 1.000, recall 0.600, FPR 0.000, 7 of 8 positives matched, accuracy 0.6154,
+dev recall 1.000 / holdout 0.500, and one damaged window. It also documents a subtlety the prose had
+left implicit: the eleven-failed-frames scene keeps a `shot_likely` event (so it matches at event
+level) but its sequence verdict is downgraded, so it counts as a missed shot *claim* — the two tables
+disagree there on purpose.
+
+No defect was found in `replay_events.py` while writing these tests — the gap was the total absence
+of tests, not wrong behaviour. The one real defect of this class, `verify` failing to resolve payload
+paths, was already found and fixed during Phase 11 proper. **No tool changed behaviour in this
+round.**
+
+What remains that needs no footage is low value and was deliberately not done: further prose
+consolidation of nine phase sections, or a wider unit-test sweep of the Phase 2–4 detection tools
+(`baseline_detector.py` sits at 21 % because it is a training/evaluation script documented as a
+command, not a library). Neither changes any answer this repository gives. **The next useful step is
+the recording.**
