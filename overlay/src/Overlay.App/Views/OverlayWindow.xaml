@@ -1,0 +1,18 @@
+<Window x:Class="OverlayAssistant.App.Views.OverlayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:rendering="clr-namespace:OverlayAssistant.App.Rendering"
+        Title="Overlay surface"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        Topmost="True"
+        ResizeMode="NoResize"
+        WindowStartupLocation="Manual"
+        SnapsToDevicePixels="True"
+        UseLayoutRounding="False"
+        Focusable="False">
+    <rendering:CalibrationSurface x:Name="Surface" />
+</Window>

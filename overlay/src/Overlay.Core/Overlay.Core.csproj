@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Pure logic: geometry / DPI maths, settings, hotkey parsing, logging.
+       No WPF, no Win32, no packages - so it is unit-testable anywhere a .NET SDK exists. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>OverlayAssistant.Core</RootNamespace>
+    <AssemblyName>OverlayAssistant.Core</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+</Project>

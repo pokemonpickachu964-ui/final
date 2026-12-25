@@ -44,7 +44,7 @@ No code defects were found that block a reliable baseline, so **no source, build
 - **Collision detection — non-functional.** 4/72 hits on `valid`, **0/38 on `test`**, measured only, never tuned.
 - **Table surface / cushion / pocket geometry — visual-only.** No ground truth exists for them, so no accuracy figure is claimed.
 - **Wooden (orange) skin — improved but not solved.** F1 0.544 → 0.672 on validation, 0.500 → 0.440 on test, on only 3 test frames / 69 balls.
-- **Deliberately out of scope, not implemented:** overlay rendering, trajectory prediction, game integration, process access, memory reading, injection, hooks, input automation.
+- **Deliberately out of scope, not implemented:** screen capture, ball detection rendering, trajectory prediction, game integration, process access, memory reading, injection, hooks, input automation. (A transparent *desktop* overlay window now exists as a UI shell - see §8 - but it draws test visuals only.)
 - **Reference application in `src/`** (memory/offsets/overlay/GUI) is untouched and remains reference-only.
 
 ## 3. Build and test matrix
@@ -101,7 +101,12 @@ Reproducibility caveats that remain: the reverted **M4** numbers and the **`felt
 
 ## 6. Recommended next implementation phase
 
-**Phase 5 — Windows build and menu runtime verification.** This is the largest unverified area and it needs no detector changes:
+**Phase 5 — Windows build and menu runtime verification.** This is the largest unverified area and it needs no detector changes.
+
+> Status note: the phase that actually ran (the WPF overlay shell, §8) did not cover this. The
+> Windows build of `8 Ball Pool.sln` and the C++ menu runtime verification below are **still
+> outstanding**; the WPF shell is a separate, additive deliverable.
+
 
 1. Build `8 Ball Pool.sln` (`Release|x64`) on Windows and record warnings/errors verbatim.
 2. Add `src/menu/*.cpp` to the project (or a second target) and stand up the menu behind the existing `GameState` interface with `StubGameState`, verifying: window renders, Resume/Restart toggle, sound/music toggles persist via `Settings`, version string from `Version.h`, clean quit.
@@ -124,3 +129,66 @@ python3 tools/baseline_detector.py --eval --split valid --out /tmp/audit_valid.j
 python3 tools/baseline_detector.py --eval --split test  --out /tmp/audit_test.json
 git ls-remote --heads origin arena/4bbe6c7c-final   # head should equal local HEAD
 ```
+
+---
+
+## 8. Windows overlay shell (WPF) — implemented, not yet run
+
+Added in this phase under `overlay/`, independent of the C++ project (which is untouched):
+
+| Project | Purpose |
+|---|---|
+| `overlay/src/Overlay.Core` (`net10.0`) | DPI/coordinate maths, settings + JSON store, hotkey parsing, logging. No WPF, no Win32, no packages. |
+| `overlay/src/Overlay.App` (`net10.0-windows`, WPF) | Borderless transparent always-on-top overlay window, movable control panel, Win32 interop (click-through, topmost, placement, RegisterHotKey), test drawing layer. |
+| `overlay/tests/Overlay.Core.Tests` (`net10.0`) | Dependency-free console runner covering the coordinate/DPI, settings, hotkey and geometry logic. |
+| `overlay/OverlayAssistant.sln` | Optional Visual Studio solution for the three projects. |
+
+Implemented behaviour: start/stop and show/hide overlay; always-on-top toggle; position lock;
+opacity slider (10-100%, clamped in settings); click-through toggle that leaves the control panel
+interactive; configurable global hotkeys with per-action conflict/failure reporting; nudge buttons
+that work while the overlay is click-through; PerMonitorV2 DPI manifest plus DPI/display-change
+re-placement; window creation, hotkey and display-change errors written to
+`%LOCALAPPDATA%\OverlayAssistant\logs\overlay.log` and surfaced in the panel.
+
+### What was verified in this environment
+
+Windows is unavailable here (no MSVC, no `dotnet`, no `mono`), so **the WPF project was not
+compiled or launched**. Nothing about window behaviour is claimed. What *was* executed:
+
+| Check | Result |
+|---|---|
+| XML well-formedness of every `.xaml`, `.csproj`, `.props`, `.manifest` (8 files) | pass |
+| `.sln` project entries resolve; each project has Debug/Release configuration entries | pass |
+| XAML `x:Class` ↔ code-behind class/namespace match; every `Click`/`Checked`/`ValueChanged`/`Unchecked` handler exists | pass |
+| `ProjectReference` targets exist | pass |
+| C# brace/paren/bracket balance, no tabs, no trailing whitespace (22 files) | pass |
+| Python detector/validator suite (unchanged by this phase) | still green, 35 tests |
+
+No C# compiler exists in this environment, so brace balance and structural checks are **not** a
+substitute for a real build.
+
+### Windows verification checklist (run on Windows; not done yet)
+
+1. `dotnet build .\overlay\OverlayAssistant.sln -c Release` — expected to succeed; record warnings.
+2. `dotnet run --project .\overlay\tests\Overlay.Core.Tests\Overlay.Core.Tests.csproj -c Release`
+   — expect `RESULT: PASS`, exit code 0.
+3. Launch the app; confirm the overlay covers the monitor, is transparent, and clicks pass through
+   to the desktop while the control panel still responds.
+4. Toggle: start/stop, show/hide, always-on-top (verify it stays above other windows and drops
+   below when off), position lock (drag is refused), opacity slider, click-through off
+   (overlay then accepts drags).
+5. Hotkeys: `Ctrl+Alt+O` / `Ctrl+Alt+S`; then bind a shortcut already owned by another app and
+   confirm the panel reports a conflict (Win32 1409) instead of failing silently.
+6. DPI: change display scaling to 125%/150% and move the window between monitors with different
+   scaling; confirm no clipping or offset drift, and that the log records the DPI change.
+7. Resolution change / monitor hot-plug: confirm the overlay re-places itself.
+8. Confirm `%LOCALAPPDATA%\OverlayAssistant\` contains settings + log, and that settings survive
+   a restart.
+
+### Recommended next phase
+
+**Phase 6 — capture and render pipeline, behind the existing seams.** Add screen capture to
+`Overlay.Core`/a new capture project, drive the existing `CalibrationSurface` element from real
+frames, and keep detection out of scope. The overlay window, hotkeys, DPI handling and control
+panel are already in place and should not need rework; the first task is still to complete the
+Windows verification checklist above so the shell is proven before layering capture on it.
