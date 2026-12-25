@@ -202,7 +202,16 @@ public partial class ControlPanelWindow : Window
 
     private void OnPlacementPositionsChanged()
     {
-        RenderPositionState(ApplyManualPositions());
+        var note = ApplyManualPositions();
+
+        // A click switches the shared set to manual, so the radio buttons - which are the visible
+        // statement of the active mode - have to follow it rather than keep saying "automatic".
+        _suppressControlEvents = true;
+        ManualModeRadio.IsChecked = _positions.Mode == BallPositionMode.Manual;
+        AutomaticModeRadio.IsChecked = _positions.Mode == BallPositionMode.Automatic;
+        _suppressControlEvents = false;
+
+        RenderPositionState(note);
     }
 
     /// <summary>
@@ -219,19 +228,29 @@ public partial class ControlPanelWindow : Window
         {
             _host.ClearManualPositions();
         }
-        else if (!PlacementCoordinateMapper.TryProjectAll(
-                     active,
-                     _host.OverlayBounds,
-                     _host.OverlayDpiScale,
-                     out var balls,
-                     out var error))
-        {
-            _host.ClearManualPositions();
-            note = $"not drawn: {error}";
-        }
         else
         {
-            _host.ShowManualPositions(balls, PlacementCoordinateMapper.DescribeCaption(active));
+            // A marker is only meaningful on the overlay, and an overlay that was never placed has no
+            // origin to project onto, so start it first instead of refusing every position.
+            if (!_host.IsRunning || _host.OverlayBounds.IsEmpty)
+            {
+                _host.StartOverlay();
+            }
+
+            if (!PlacementCoordinateMapper.TryProjectAll(
+                    active,
+                    _host.OverlayBounds,
+                    _host.OverlayDpiScale,
+                    out var balls,
+                    out var error))
+            {
+                _host.ClearManualPositions();
+                note = $"not drawn: {error}";
+            }
+            else
+            {
+                _host.ShowManualPositions(balls, PlacementCoordinateMapper.DescribeCaption(active));
+            }
         }
 
         if (_positions.BlocksAutomatic(BallRole.Cue))

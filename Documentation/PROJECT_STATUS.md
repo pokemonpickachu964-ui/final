@@ -1185,7 +1185,7 @@ because none of them can be started without a recording.
 | Assign the point as the cue ball or the target ball | the window's role radio buttons; the role is part of `ManualBallPosition` |
 | Show the selected point clearly | `Overlay.App/Rendering/ManualPositionSurface.cs`: ring + dashed halo + crosshair + `cue (manual)` / `target (manual)` chip, drawn both on the image and on the overlay |
 | Move, replace, clear | placing the same role again replaces it (one position per role); right-click clears the selected role; Clear cue / Clear target / Clear both |
-| Use the manual coordinates for the rest of the app | `Core/Selection/PlacementCoordinateMapper.cs` projects the stored frame pixel to overlay DIPs; the control panel pushes it to `OverlayHost.ShowManualPositions` |
+| Use the manual coordinates for the rest of the app | `Core/Selection/PlacementCoordinateMapper.cs` projects the stored frame pixel to overlay DIPs; the control panel pushes it to `OverlayHost.ShowManualPositions`, starting the overlay first if it is not running |
 | Do not run automatic detection for those balls | `BallPositionSet.BlocksAutomatic`: the button is disabled, `DetectCueAsync` refuses to start, and a cue claim already drawn is cleared |
 | Automatic detection stays a separate option | the "Automatic detection" radio restores the detectors unchanged; stored clicks become inactive, are not drawn and are listed as "stored but not in use" |
 | Make the active mode and the provenance obvious | mode line in the panel, per-role status text, `manual`/`automatic` wording from one place (`BallRoleText`), and a provenance chip on every marker |
@@ -1249,6 +1249,15 @@ that role. While it is true, automatic detection cannot supply that ball:
 
 Switching to automatic does not delete the clicks: they are kept, become inactive, are not drawn, and
 are reported as "stored but not in use", so the two sources can be compared without losing work.
+
+Two details keep the visible state and the stored state from disagreeing, both found while
+re-reading the code after the first commit:
+
+- **A click switches the shared set to manual, so the radio buttons follow it.** They are the visible
+  statement of the active mode; leaving them on "Automatic detection" after a click would have made
+  the panel contradict the markers on screen.
+- **A marker starts the overlay if it is not running.** Projection needs a placed overlay origin, so
+  refusing every position until the user happened to start the overlay by hand was a dead end.
 Tracking is *not* suppressed, because track ids are anonymous measurements of every ball and never
 claim a role; the panel says so in one line instead of silently merging.
 

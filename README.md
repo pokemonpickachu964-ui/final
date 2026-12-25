@@ -1118,6 +1118,9 @@ copy of the region. The tests pin the property that matters: the same table poin
 
 ### The rule: one source per ball
 
+Placing a ball also starts the overlay if it is not running, because a marker needs a surface to sit
+on; an overlay that was never placed has no origin to project onto.
+
 While manual mode is active and a position exists for a ball, automatic detection does not supply it.
 That is enforced in three places rather than one: the `Detect cue` button is disabled, `DetectCueAsync`
 refuses to start and says why, and any cue claim already on screen is cleared when the click arrives.
