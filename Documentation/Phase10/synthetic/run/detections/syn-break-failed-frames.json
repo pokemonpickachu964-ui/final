@@ -1,0 +1,219 @@
+{
+  "status": "motion_possible",
+  "found": true,
+  "uncertain": true,
+  "events": [
+    {
+      "event_id": 1,
+      "status": "shot_likely",
+      "kind": "sudden_motion",
+      "confidence": 0.7477,
+      "started_at": "2026-12-25T12:00:00.400+00:00",
+      "ended_at": "2026-12-25T12:00:00.800+00:00",
+      "start_frame": 3,
+      "end_frame": 8,
+      "steps": 5,
+      "tracks": [
+        {
+          "track_id": 4,
+          "colour_family": "red",
+          "from": [
+            145.0,
+            150.0
+          ],
+          "to": [
+            60.0,
+            115.0
+          ],
+          "displacement_px": 18.38,
+          "displacement_radii": 10.2138,
+          "relative_radii": 13.5657
+        },
+        {
+          "track_id": 2,
+          "colour_family": "yellow",
+          "from": [
+            170.0,
+            110.0
+          ],
+          "to": [
+            105.0,
+            140.0
+          ],
+          "displacement_px": 14.32,
+          "displacement_radii": 7.9543,
+          "relative_radii": 12.073
+        },
+        {
+          "track_id": 8,
+          "colour_family": "maroon",
+          "from": [
+            220.0,
+            190.0
+          ],
+          "to": [
+            245.0,
+            270.0
+          ],
+          "displacement_px": 16.76,
+          "displacement_radii": 9.3128,
+          "relative_radii": 10.3377
+        },
+        {
+          "track_id": 7,
+          "colour_family": "green",
+          "from": [
+            170.0,
+            190.0
+          ],
+          "to": [
+            130.0,
+            130.0
+          ],
+          "displacement_px": 14.42,
+          "displacement_radii": 8.0123,
+          "relative_radii": 9.864
+        },
+        {
+          "track_id": 3,
+          "colour_family": "blue",
+          "from": [
+            220.0,
+            110.0
+          ],
+          "to": [
+            275.0,
+            170.0
+          ],
+          "displacement_px": 16.28,
+          "displacement_radii": 9.0438,
+          "relative_radii": 8.3564
+        },
+        {
+          "track_id": 5,
+          "colour_family": "purple",
+          "from": [
+            195.0,
+            150.0
+          ],
+          "to": [
+            240.0,
+            80.0
+          ],
+          "displacement_px": 16.64,
+          "displacement_radii": 9.2463,
+          "relative_radii": 6.4848
+        },
+        {
+          "track_id": 1,
+          "colour_family": "white",
+          "from": [
+            120.0,
+            110.0
+          ],
+          "to": [
+            200.0,
+            95.0
+          ],
+          "displacement_px": 16.28,
+          "displacement_radii": 9.0438,
+          "relative_radii": 5.0077
+        },
+        {
+          "track_id": 6,
+          "colour_family": "orange",
+          "from": [
+            245.0,
+            150.0
+          ],
+          "to": [
+            320.0,
+            140.0
+          ],
+          "displacement_px": 15.13,
+          "displacement_radii": 8.4071,
+          "relative_radii": 4.4531
+        }
+      ],
+      "cue": null,
+      "evidence": {
+        "kind": "sudden_motion",
+        "peak_speed_radii": 1.6988,
+        "peak_suddenness": 37.5763,
+        "peak_global_radii": 0.8259,
+        "moving_balls_max": 8,
+        "moved_tracks": 8,
+        "max_displacement_radii": 13.5657,
+        "dropped_frames": 0
+      },
+      "reasons": [
+        "already_moving",
+        "processing_error",
+        "short_burst",
+        "sudden_motion"
+      ],
+      "ended_by_failure": true,
+      "complete": false
+    }
+  ],
+  "counts": {
+    "events": 1,
+    "shots": 1,
+    "frames_received": 20,
+    "frames_used": 9,
+    "frames_failed": 11,
+    "steps_measured": 8,
+    "steps_skipped": 0,
+    "dropped_frames": 0
+  },
+  "started_at": "2026-12-25T12:00:00.000+00:00",
+  "config": {
+    "min_frames": 4,
+    "min_common_tracks": 2,
+    "history_steps": 16,
+    "smoothing_alpha": 0.5,
+    "baseline_frames": 3,
+    "onset_steps": 2,
+    "max_onset_steps": 3,
+    "hold_frames": 3,
+    "min_ball_motion_radii": 0.75,
+    "min_moving_balls": 2,
+    "idle_motion_radii": 0.35,
+    "suddenness_ratio": 2.5,
+    "jitter_global_radii": 0.75,
+    "jitter_relative_radii": 0.35,
+    "max_step": 3,
+    "max_consecutive_failures": 2,
+    "max_failure_fraction": 0.5,
+    "gap_confidence_penalty": 0.85,
+    "min_shot_confidence": 0.55,
+    "ambiguous_confidence_floor": 0.3,
+    "max_confidence": 0.95,
+    "weight_motion": 0.34,
+    "weight_suddenness": 0.3,
+    "weight_count": 0.2,
+    "weight_cue": 0.16,
+    "max_tracks_in_event": 16
+  },
+  "diagnostics": {
+    "failure_frames": 11,
+    "last_failure_status": "processing_error",
+    "consecutive_failures": 11,
+    "unreliable_input": 0.55,
+    "downgraded_shot": "too many failed frames",
+    "cue_used": false,
+    "reasons": [
+      "already_moving",
+      "processing_error",
+      "short_burst",
+      "sudden_motion"
+    ],
+    "last_frame_index": null
+  },
+  "error": null,
+  "replay": {
+    "frames": 20,
+    "elapsed_ms": 0.71,
+    "config_source": "replay:defaults"
+  }
+}

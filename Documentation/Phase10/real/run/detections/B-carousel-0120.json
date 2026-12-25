@@ -1,0 +1,321 @@
+{
+  "status": "motion_possible",
+  "found": false,
+  "uncertain": true,
+  "events": [
+    {
+      "event_id": 1,
+      "status": "motion_possible",
+      "kind": "single_ball",
+      "confidence": 0.4935,
+      "started_at": "",
+      "ended_at": "",
+      "start_frame": 0,
+      "end_frame": 7,
+      "steps": 7,
+      "tracks": [
+        {
+          "track_id": 5,
+          "colour_family": "white",
+          "from": [
+            1183.8,
+            636.6
+          ],
+          "to": [
+            1222.2,
+            658.2
+          ],
+          "displacement_px": 44.06,
+          "displacement_radii": 6.3782,
+          "relative_radii": 6.464
+        },
+        {
+          "track_id": 16,
+          "colour_family": "black",
+          "from": [
+            835.8,
+            1001.4
+          ],
+          "to": [
+            755.4,
+            969.0
+          ],
+          "displacement_px": 61.49,
+          "displacement_radii": 4.7129,
+          "relative_radii": 4.357
+        },
+        {
+          "track_id": 6,
+          "colour_family": "white",
+          "from": [
+            1151.4,
+            658.2
+          ],
+          "to": [
+            1151.4,
+            658.2
+          ],
+          "displacement_px": 43.27,
+          "displacement_radii": 4.3432,
+          "relative_radii": 4.0412
+        },
+        {
+          "track_id": 9,
+          "colour_family": "white",
+          "from": [
+            1288.2,
+            739.8
+          ],
+          "to": [
+            1251.0,
+            691.8
+          ],
+          "displacement_px": 40.61,
+          "displacement_radii": 3.3941,
+          "relative_radii": 3.7726
+        },
+        {
+          "track_id": 21,
+          "colour_family": "white",
+          "from": [
+            486.6,
+            658.2
+          ],
+          "to": [
+            515.4,
+            675.0
+          ],
+          "displacement_px": 1.2,
+          "displacement_radii": 1.8093,
+          "relative_radii": 3.5015
+        },
+        {
+          "track_id": 20,
+          "colour_family": "black",
+          "from": [
+            592.0,
+            791.0
+          ],
+          "to": [
+            625.0,
+            827.0
+          ],
+          "displacement_px": 48.84,
+          "displacement_radii": 2.4715,
+          "relative_radii": 2.9478
+        },
+        {
+          "track_id": 1,
+          "colour_family": "white",
+          "from": [
+            1254.6,
+            677.4
+          ],
+          "to": [
+            1254.6,
+            636.6
+          ],
+          "displacement_px": 4.44,
+          "displacement_radii": 2.1045,
+          "relative_radii": 2.0113
+        },
+        {
+          "track_id": 11,
+          "colour_family": "white",
+          "from": [
+            1254.6,
+            598.2
+          ],
+          "to": [
+            1245.0,
+            653.4
+          ],
+          "displacement_px": 56.03,
+          "displacement_radii": 2.7889,
+          "relative_radii": 1.867
+        },
+        {
+          "track_id": 10,
+          "colour_family": "white",
+          "from": [
+            1207.8,
+            669.0
+          ],
+          "to": [
+            1187.4,
+            637.8
+          ],
+          "displacement_px": 37.28,
+          "displacement_radii": 1.8865,
+          "relative_radii": 1.8629
+        },
+        {
+          "track_id": 7,
+          "colour_family": "white",
+          "from": [
+            1254.6,
+            636.6
+          ],
+          "to": [
+            1284.6,
+            634.2
+          ],
+          "displacement_px": 30.1,
+          "displacement_radii": 1.5316,
+          "relative_radii": 1.8323
+        },
+        {
+          "track_id": 4,
+          "colour_family": "white",
+          "from": [
+            1221.0,
+            696.6
+          ],
+          "to": [
+            1219.8,
+            696.6
+          ],
+          "displacement_px": 1.2,
+          "displacement_radii": 0.0604,
+          "relative_radii": 1.8142
+        },
+        {
+          "track_id": 13,
+          "colour_family": "white",
+          "from": [
+            1221.0,
+            617.4
+          ],
+          "to": [
+            1221.0,
+            617.4
+          ],
+          "displacement_px": 0.0,
+          "displacement_radii": 0.0,
+          "relative_radii": 1.8131
+        },
+        {
+          "track_id": 14,
+          "colour_family": "white",
+          "from": [
+            1289.4,
+            617.4
+          ],
+          "to": [
+            1287.0,
+            594.6
+          ],
+          "displacement_px": 22.93,
+          "displacement_radii": 1.1667,
+          "relative_radii": 1.7713
+        },
+        {
+          "track_id": 24,
+          "colour_family": "white",
+          "from": [
+            1282.2,
+            714.6
+          ],
+          "to": [
+            1254.6,
+            718.2
+          ],
+          "displacement_px": 27.83,
+          "displacement_radii": 1.4362,
+          "relative_radii": 1.7628
+        }
+      ],
+      "cue": {
+        "stick_before": true,
+        "stick_after": true,
+        "stick_confidence": 0.8783,
+        "orientation_deg": 42.53,
+        "tip": [
+          187.16,
+          407.93
+        ],
+        "cue_ball": [
+          340.2,
+          549.0,
+          19.16
+        ],
+        "association": "line_through_ball",
+        "cue_status": "ambiguous",
+        "score": 1.0,
+        "cue_status_after": "ambiguous"
+      },
+      "evidence": {
+        "kind": "single_ball",
+        "peak_speed_radii": 1.8878,
+        "peak_suddenness": 26.7613,
+        "peak_global_radii": 1.8131,
+        "moving_balls_max": 5,
+        "moved_tracks": 14,
+        "max_displacement_radii": 6.464,
+        "dropped_frames": 0
+      },
+      "reasons": [
+        "already_moving",
+        "short_burst",
+        "single_ball"
+      ],
+      "ended_by_failure": false,
+      "complete": true
+    }
+  ],
+  "counts": {
+    "events": 1,
+    "shots": 0,
+    "frames_received": 10,
+    "frames_used": 10,
+    "frames_failed": 0,
+    "steps_measured": 7,
+    "steps_skipped": 2,
+    "dropped_frames": 0
+  },
+  "started_at": "",
+  "config": {
+    "min_frames": 4,
+    "min_common_tracks": 2,
+    "history_steps": 16,
+    "smoothing_alpha": 0.5,
+    "baseline_frames": 3,
+    "onset_steps": 2,
+    "max_onset_steps": 3,
+    "hold_frames": 3,
+    "min_ball_motion_radii": 0.75,
+    "min_moving_balls": 2,
+    "idle_motion_radii": 0.35,
+    "suddenness_ratio": 2.5,
+    "jitter_global_radii": 0.75,
+    "jitter_relative_radii": 0.35,
+    "max_step": 3,
+    "max_consecutive_failures": 2,
+    "max_failure_fraction": 0.5,
+    "gap_confidence_penalty": 0.85,
+    "min_shot_confidence": 0.55,
+    "ambiguous_confidence_floor": 0.3,
+    "max_confidence": 0.95,
+    "weight_motion": 0.34,
+    "weight_suddenness": 0.3,
+    "weight_count": 0.2,
+    "weight_cue": 0.16,
+    "max_tracks_in_event": 16
+  },
+  "diagnostics": {
+    "steps_skipped_too_few_common_tracks": 2,
+    "cue_used": true,
+    "reasons": [
+      "already_moving",
+      "short_burst",
+      "single_ball"
+    ],
+    "last_frame_index": 9
+  },
+  "error": null,
+  "replay": {
+    "frames": 10,
+    "elapsed_ms": 1.51,
+    "config_source": "replay:defaults"
+  }
+}

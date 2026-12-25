@@ -1,0 +1,141 @@
+{
+  "format": "shot-event-labels",
+  "version": 1,
+  "corpus": {
+    "name": "real_captures_v1",
+    "fingerprint": "89ae2f3e888714188ce53a7bb472f97bfa9a5f179cc786651d69ffb7acea8546",
+    "provenance": "real"
+  },
+  "labelling": {
+    "labeller": "arena-agent",
+    "method": "visual inspection of the 10-frame contact sheet for each sequence (tools/label_corpus.py contact-sheet, 0.28 scale), cross-checked against the dataset's own per-frame ball annotations where the scene did not cut; the detector was not consulted",
+    "guideline": "Label the sequence, not the detector: (1) 'shot' - a ball was struck and the table changed because of it; name the first frame whose balls differ from the settled state. (2) 'motion' - balls moved (or the scene moved) without evidence of a strike. (3) 'no_event' - nothing moved between the frames that were captured. (4) 'ambiguous' - the frames do not settle it (a cut, a blur, a missing frame, a ball hidden by the HUD); say why in the notes. Record 'certainty' as 'certain' or 'probable', and 'onset_tolerance' as how many frames the onset could be off by (0 when it is exact).",
+    "started_at": "2026-12-25T12:34:30+00:00"
+  },
+  "counts": {
+    "labelled": 10,
+    "unlabelled": 0
+  },
+  "labels": [
+    {
+      "sequence_id": "A-aim-0466",
+      "split": "dev",
+      "status": "no_event",
+      "onset_frame": null,
+      "onset_tolerance": null,
+      "end_frame": null,
+      "certainty": "certain",
+      "notes": "frames 4-8 show the same ball layout (annotated centres identical); frames 1-3 and 9 are table-skin transitions; no strike in the window",
+      "labeller": "arena-agent",
+      "labelled_at": "2026-12-25T12:40:00+00:00"
+    },
+    {
+      "sequence_id": "A-aim-0600",
+      "split": "dev",
+      "status": "no_event",
+      "onset_frame": null,
+      "onset_tolerance": null,
+      "end_frame": null,
+      "certainty": "probable",
+      "notes": "3 of the 10 frames are skin transitions; the teal frames repeat the same layout; no strike",
+      "labeller": "arena-agent",
+      "labelled_at": "2026-12-25T12:40:00+00:00"
+    },
+    {
+      "sequence_id": "A-cut-0505",
+      "split": "dev",
+      "status": "no_event",
+      "onset_frame": null,
+      "onset_tolerance": null,
+      "end_frame": null,
+      "certainty": "probable",
+      "notes": "every frame is a different skin/rotation, so the scene moves but no ball moves relative to its table; no strike",
+      "labeller": "arena-agent",
+      "labelled_at": "2026-12-25T12:40:00+00:00"
+    },
+    {
+      "sequence_id": "B-carousel-0004",
+      "split": "dev",
+      "status": "no_event",
+      "onset_frame": null,
+      "onset_tolerance": null,
+      "end_frame": null,
+      "certainty": "certain",
+      "notes": "rack intact in all 10 frames while the preview rotates and re-skins; nothing was struck",
+      "labeller": "arena-agent",
+      "labelled_at": "2026-12-25T12:40:00+00:00"
+    },
+    {
+      "sequence_id": "C-aim-0018",
+      "split": "dev",
+      "status": "no_event",
+      "onset_frame": null,
+      "onset_tolerance": null,
+      "end_frame": null,
+      "certainty": "probable",
+      "notes": "4 skin transitions and a white wipe; the orange frames repeat the same layout; no strike",
+      "labeller": "arena-agent",
+      "labelled_at": "2026-12-25T12:40:00+00:00"
+    },
+    {
+      "sequence_id": "A-play-0520",
+      "split": "holdout",
+      "status": "no_event",
+      "onset_frame": null,
+      "onset_tolerance": null,
+      "end_frame": null,
+      "certainty": "certain",
+      "notes": "transitions at frames 0-2; frames 3-9 are identical; no strike",
+      "labeller": "arena-agent",
+      "labelled_at": "2026-12-25T12:40:00+00:00"
+    },
+    {
+      "sequence_id": "A-cut-0496",
+      "split": "holdout",
+      "status": "no_event",
+      "onset_frame": null,
+      "onset_tolerance": null,
+      "end_frame": null,
+      "certainty": "probable",
+      "notes": "a cut or rotation in every frame; no ball moves relative to its table; no strike",
+      "labeller": "arena-agent",
+      "labelled_at": "2026-12-25T12:40:00+00:00"
+    },
+    {
+      "sequence_id": "B-carousel-0120",
+      "split": "holdout",
+      "status": "no_event",
+      "onset_frame": null,
+      "onset_tolerance": null,
+      "end_frame": null,
+      "certainty": "certain",
+      "notes": "rack intact in all 10 frames of the preview animation; nothing was struck",
+      "labeller": "arena-agent",
+      "labelled_at": "2026-12-25T12:40:00+00:00"
+    },
+    {
+      "sequence_id": "C-cut-0030",
+      "split": "holdout",
+      "status": "no_event",
+      "onset_frame": null,
+      "onset_tolerance": null,
+      "end_frame": null,
+      "certainty": "probable",
+      "notes": "hard cuts plus a 'You are Solids!' overlay; each skin shows one layout; no strike",
+      "labeller": "arena-agent",
+      "labelled_at": "2026-12-25T12:40:00+00:00"
+    },
+    {
+      "sequence_id": "C-aim-0040",
+      "split": "holdout",
+      "status": "ambiguous",
+      "onset_frame": null,
+      "onset_tolerance": null,
+      "end_frame": null,
+      "certainty": "probable",
+      "notes": "frames 2-4 are a zoomed view in which ball positions change with the zoom; camera motion cannot be separated from ball motion and no strike is visible",
+      "labeller": "arena-agent",
+      "labelled_at": "2026-12-25T12:40:00+00:00"
+    }
+  ]
+}

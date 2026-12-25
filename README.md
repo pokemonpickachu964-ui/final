@@ -657,3 +657,228 @@ nothing depends on the overlay being visible.
 - Everything Windows-only (the WPF panel, `SessionLog`, the client, the frame window, the overlay
   panel) is **unverified**: there is no .NET SDK in this environment, so the C# is reviewed
   statically and not compiled.
+
+---
+
+## Phase 10 — validating shot events on real captures
+
+Phase 9 shipped a detector and measured it only on synthetic scenes. This phase builds the
+machinery to measure it on **real captures**, runs it on the real frames that are already in this
+repository, and reports what the numbers actually are. **No detector threshold, rule or default was
+changed in this phase**: the point was to measure before tuning, and the measurement says a real
+recording with strikes in it is still missing before any tuning would be justified.
+
+### What was added (tooling only)
+
+| Tool | Job |
+|---|---|
+| `tools/capture_corpus.py` | Turn captured frames into a corpus: sequences, splits, hashes, storage policy |
+| `tools/label_corpus.py` | Write, check and summarise human labels; render a contact sheet to label from |
+| `tools/replay_events.py` | Replay a corpus through the existing pipeline and the Phase 9 detector |
+| `tools/evaluate_events.py` | Score detections against labels: matrix, precision, recall, FPR, timing |
+| `tools/eval_fixtures.py` | Build the synthetic fixture corpus with construction-derived labels |
+
+The Phase 9 components are untouched: the replay calls `ball_detection`, `ball_tracking`,
+`cue_detection` and `shot_events` exactly as the application does.
+
+### The data
+
+**Real captures (10 sequences, 100 frames).** The frames are already in this repository: the CC BY
+4.0 Roboflow "8-ball detector" export (`train/`, `valid/`, `test/`) recorded from three source
+videos — a gameplay highlight reel with table-skin transitions, a screen recording of the game's
+table-skin carousel, and an edited break video. Consecutive file numbers are consecutive captured
+frames, so ten-frame windows are real capture windows. Splits: **dev** = five windows, **holdout** =
+five windows, recorded in `Documentation/Phase10/spec_real.json` and in the corpus.
+
+What this footage is *not*: it is edited, its sampling stride and frame rate are not recorded
+anywhere, and every window falls between two strikes — the export simply does not contain a frame
+pair straddling a cue ball being struck inside one stable scene. So the real half of this phase can
+measure **false positives**, not recall.
+
+**Synthetic fixtures (13 scenes, 137 payload frames).** Payload-only sequences from
+`tests/shot_scene.py`, with labels taken from how each scene is constructed (never from the
+detector): stationary, per-ball jitter, camera jitter, pan, id swap, gradual roll, single ball,
+one-step burst, break, and four break variants (dropped frame, cue stick withdrawn, eleven failed
+frames, a gap larger than `max_step`). Splits: **dev** 9, **holdout** 4. They exist to prove the
+evaluator reports known numbers, and to keep the Phase 9 tests working on the same scenes.
+
+### Labels
+
+`tools/label_corpus.py` writes a separate file that is bound to the corpus by **name and
+fingerprint**, so a changed frame set cannot silently keep old labels. Each label records the status
+(`shot` / `motion` / `no_event` / `ambiguous`), the first frame that shows the event, how uncertain
+the labeller is about that frame (`onset_tolerance`), the labeller's own certainty, who labelled it,
+when, by what method, and a note. The validator rejects a label file that quotes the detector: keys
+such as `kind`, `event_id`, `confidence`, `prediction` or `events` are refused outright.
+
+Real labels were made from the ten-frame contact sheet of each window at 0.28 scale
+(`contact-sheet`), cross-checked against the dataset's own per-frame ball annotations where the
+scene did not cut, and the detector was not consulted. Nine windows are `no_event` (identical ball
+layout within a skin; scene transitions but no strike) and one is `ambiguous` (frames 2–4 are a
+zoomed view where a camera zoom cannot be told apart from ball motion).
+
+### Metrics, and how the awkward cases are handled
+
+* **Sequence level** – expected class from the label against predicted class from the detector
+  status (`shot_likely` → `shot`, `motion_possible` → `motion`, `no_event` → `no_event`), as a 3×3
+  matrix, per split and per scenario tag.
+* **Shot claim** – the binary question the application answers: `shot_likely` on a `shot` label is a
+  true positive, on `motion`/`no_event` a false positive; FPR is false positives over all labelled
+  negatives.
+* **Event level** – a predicted event matches the labelled onset when
+  `|start_frame − onset_frame| ≤ 2 + onset_tolerance` frames; extra events are false positives, an
+  unmatched positive is a false negative.
+* **Timing error** – signed and absolute onset error in frames for matched events (milliseconds are
+  added only when the capture states an fps, which this footage does not).
+* **Abstentions** (`insufficient_data`, `invalid_input`, `processing_error`) are counted separately
+  and never scored as a correct negative or a false negative.
+* **Ambiguous labels** are excluded from every precision/recall denominator and reported with what
+  the detector said about them.
+* **Missed and dropped frames** are carried in `counts` (`frames_failed`, `dropped_frames`);
+  a sequence with more than 20 % failed frames is flagged `damaged` and the metrics are also
+  reported for the clean subset only.
+
+### Results — real captures
+
+| Metric | Value |
+|---|---|
+| sequences / frames | 10 / 100 (dev 5, holdout 5) |
+| labels | 9 `no_event`, 1 `ambiguous` |
+| detector verdicts | 10 × `motion_possible`, 11 events (7 `single_ball`, 4 `short_burst`) |
+| **`shot_likely` claims** | **0** |
+| shot precision / recall | n/a (nothing claimed) / **not measurable** (no labelled positive) |
+| false-positive rate (shot claim) | **0.000** |
+| sequence accuracy | **0.000** (all 9 labelled `no_event` windows were reported as `motion`) |
+| event precision | 0.000 (9 extra events, none matched) |
+| timing error | n/a (nothing matched) |
+| tracking failures | 8 of 100 frames |
+
+Read carefully, that is two results, not one. On this footage the detector **never claims a shot** —
+the safety-critical answer holds on 100 real frames, including skin transitions, HUD overlays,
+JPEG compression and hard cuts. But it reports *possible motion* on every window, including the
+windows where nothing but the skin changed: with the exported sampling every step moves the balls by
+tens of pixels, `peak_global_radii` reaches 7.3 ball radii in a single step, and the "relative
+motion" that survives the median subtraction is still above the motion threshold. Sequence accuracy
+is 0 % for that reason, and it is the honest number.
+
+### Results — synthetic fixtures (reported separately, never pooled)
+
+| Metric | Value |
+|---|---|
+| sequences / frames | 13 / 137 (dev 9, holdout 4) |
+| labels | 5 `shot`, 3 `motion`, 5 `no_event` |
+| sequence matrix | shot 3→shot, 2→motion; motion 3→motion; no_event 2→no_event, 3→motion |
+| sequence accuracy / macro F1 | 0.615 / 0.622 |
+| shot claim | tp 3, fp 0, fn 2 → precision **1.000**, recall **0.600**, FPR **0.000** |
+| event level | 7 of 8 positive sequences matched, 3 extra events, precision 0.700, recall 0.875 |
+| timing (frames) | 7 matches, signed mean −0.57, absolute mean 1.14, absolute max 2 |
+| per split | dev accuracy 0.667, recall 1.000; holdout accuracy 0.500, recall 0.500 |
+
+Both missing positives are the deliberately damaged windows (eleven failed frames; a gap larger than
+`max_step`). The systematic −1 frame bias comes from two different conventions: a label names the
+first frame that shows the change, the detector names the step in which it was seen. That is
+documented rather than hidden by shifting a number.
+
+### Reproducing it
+
+```bash
+# 1. the real corpus (hashes the 100 frames already in the repository; writes no image)
+python3 tools/capture_corpus.py build --spec Documentation/Phase10/spec_real.json \
+    --out Documentation/Phase10/real/corpus.json
+python3 tools/capture_corpus.py verify --corpus Documentation/Phase10/real/corpus.json
+python3 tools/capture_corpus.py list --corpus Documentation/Phase10/real/corpus.json
+
+# 2. labels (checked, never written by a tool)
+python3 tools/label_corpus.py validate --corpus Documentation/Phase10/real/corpus.json \
+    --labels Documentation/Phase10/real/labels.json
+python3 tools/label_corpus.py summary --corpus Documentation/Phase10/real/corpus.json \
+    --labels Documentation/Phase10/real/labels.json
+
+# 3. the replay: frames -> payloads -> detections (about 2.5 minutes for 100 frames)
+python3 tools/replay_events.py replay --corpus Documentation/Phase10/real/corpus.json \
+    --out Documentation/Phase10/real/run
+
+# 4. the evaluation, and the committed report
+python3 tools/evaluate_events.py --suite Documentation/Phase10/suite.json \
+    --json Documentation/Phase10/metrics.json \
+    --markdown Documentation/Phase10/evaluation_report.md
+
+# 5. the synthetic half (payloads only, no images, seconds)
+python3 tools/eval_fixtures.py --out Documentation/Phase10/synthetic
+python3 tools/replay_events.py replay --corpus Documentation/Phase10/synthetic/corpus.json \
+    --out Documentation/Phase10/synthetic/run
+
+# 6. detection only, from the recorded payloads (no images, deterministic)
+python3 tools/replay_events.py redetect --run Documentation/Phase10/real/run --out /tmp/redetect
+```
+
+The committed `Documentation/Phase10/` holds the corpora, the labels, the recorded payloads, the
+detections and the generated report, so the evaluation can be re-run without the images and without
+re-running the vision pipeline.
+
+### Privacy and storage
+
+* **No new pixels were stored in this phase.** The real frames were already in the repository; the
+  corpus records their paths and SHA-256, and `verify` proves they are unchanged. The evaluation
+  reads payloads and detections only and opens no image.
+* A future capture is ingested with `build --from-capture DIR`, where `DIR` is the directory the
+  operator chose to record into; `capture.json` may carry `fps`, `started_at`, `region`, licence and
+  a description. That directory is the original storage — the tool copies nothing.
+* `copy-raw --dest DIR` is the only way this tooling writes an image, it is opt-in, it writes a
+  manifest of exactly what it copied, and `clean --raw-dir DIR --yes` deletes exactly those files
+  and nothing else (a directory with no manifest is refused).
+* What is committed is JSON only: `corpus.json`, `labels.json`, `payloads/*.jsonl`,
+  `detections/*.json`, `metrics.json` and the report — sequence ids, frame paths, hashes, track ids,
+  positions and evidence, with no pixels, no screenshots and no video.
+* Contact sheets are a labelling aid written wherever the caller asks; they are not part of a corpus
+  and the ones used here were written to `/tmp` and deleted.
+
+### Coverage, and what is still blocked
+
+Represented in the real corpus: gameplay HUD over the table, three table skins, hard cuts, skin
+rotation transitions, JPEG compression of the export, cue stick visible while aiming, a rack intact
+and a rack spread.
+
+**Not represented, and therefore not tested:** stroke motion blur (no strike is in the footage),
+white-ball clusters, streaming or console video compression, a real 1080p capture grid, and a
+continuous unedited recording. No accuracy claim beyond the tables above is made for any of them.
+
+The next step is blocked on data, not on code. The exact recording needed:
+
+1. a continuous screen recording of 8 Ball Pool, **unedited**, ≥ 3 minutes, constant table skin;
+2. the capture rate and resolution stated (or `capture.json` written by the capture path);
+3. at least **3 breaks and 5 ordinary shots**, with the cue stick visible while aiming;
+4. ideally a second recording at a different resolution and skin, for the holdout split;
+5. permission/licence to keep the recording, or the frames deleted after the replay (the labels and
+   the payloads are enough to re-run the evaluation).
+
+With that, `build --from-capture` ingests it, the same labels and the same evaluator produce recall
+and timing error for the first time, and only then is tuning on the dev split meaningful.
+
+### Tests
+
+```bash
+python3 -m unittest tests.test_capture_corpus    # 30 tests
+python3 -m unittest tests.test_label_corpus      # 25 tests
+python3 -m unittest tests.test_evaluate_events   # 25 tests
+python3 -m unittest discover -s tests -p 'test_*.py'   # 385 tests, whole Python suite
+cd overlay && python3 tools/check_static.py      # unchanged: cs=87 ... suites=23, OK
+```
+
+The 305 Phase 9 tests are untouched and still pass; the 80 new tests cover the corpus builder
+(grouping, hashing, splits, storage policy, cleanup, verification), the label format (its rules and
+its refusal of detector vocabulary) and the evaluator (every cell of the matrix, abstentions,
+ambiguous exclusion, timing tolerance, damaged sequences, grouping, refusals, determinism).
+
+### Known limitations
+
+- Ten real windows and 100 frames is a small sample, and **no labelled positive exists in it**:
+  recall, timing error and precision on real footage are not measurable from this data.
+- The real footage is edited and its capture rate is unknown, so "one step" there is not one frame
+  of gameplay; the detector's per-step thresholds were designed for a live capture.
+- Labels are one person's reading of a contact sheet, cross-checked against dataset annotations.
+  There is no second labeller, so no inter-labeller agreement is reported.
+- The evaluator's `+2 frames` matching tolerance is a choice, not a measurement; the timing error is
+  reported separately so the choice is visible.
+- Only the `shot_likely` path was exercised by synthetic positives; real positives remain untested.
+- Windows/.NET code is unchanged in this phase and stays **unverified** (no SDK here).

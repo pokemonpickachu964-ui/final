@@ -1,0 +1,3114 @@
+{
+  "format": "shot-event-evaluation",
+  "version": 1,
+  "tolerance_frames": 2,
+  "entries": [
+    {
+      "format": "shot-event-evaluation",
+      "version": 1,
+      "corpus": {
+        "name": "real_captures_v1",
+        "provenance": "real",
+        "fingerprint": "89ae2f3e888714188ce53a7bb472f97bfa9a5f179cc786651d69ffb7acea8546",
+        "totals": {
+          "sequences": 10,
+          "frames": 100,
+          "splits": {
+            "dev": 5,
+            "holdout": 5
+          },
+          "scenarios": {
+            "aiming": 5,
+            "gameplay": 8,
+            "hud_overlap": 5,
+            "menu": 2,
+            "skin": 3,
+            "transition": 5
+          }
+        },
+        "notes": "Real 8 Ball Pool frames already in this repository (Roboflow '8-ball detector' export, CC BY 4.0). No new capture was recorded for this phase; nothing was copied, cropped or re-encoded. Frame numbers are the source video's frame indices, so a range of consecutive numbers is a run of consecutive captured frames.",
+        "source": {
+          "kind": "existing_files",
+          "root": ".",
+          "described_as": "Roboflow '8-ball detector' export (README.dataset.txt / README.roboflow.txt)",
+          "license": "CC BY 4.0",
+          "clips": {
+            "8-ball-pool-miniclip-game-playing-tactics-_mp4": "edited highlight video: gameplay with cuts and table-skin changes between shots",
+            "Screen-Recording-2024-07-07-at-2_13_48-AM_mov": "screen recording of the game's table-skin preview animation",
+            "THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4": "edited break video with hard cuts"
+          },
+          "note": "sampling stride and fps of the export are not recorded anywhere; the replay treats consecutive frame numbers as consecutive capture ticks and reports timing in frames"
+        },
+        "raw_policy": {
+          "stored": false,
+          "copied_to": null,
+          "note": "frames are read in place; nothing was copied"
+        }
+      },
+      "labels": {
+        "labeller": "arena-agent",
+        "method": "visual inspection of the 10-frame contact sheet for each sequence (tools/label_corpus.py contact-sheet, 0.28 scale), cross-checked against the dataset's own per-frame ball annotations where the scene did not cut; the detector was not consulted",
+        "counts": {
+          "ambiguous": 1,
+          "no_event": 9
+        }
+      },
+      "run": {
+        "stage": "vision+detection",
+        "detector_config_source": "replay:defaults",
+        "detector_config": {
+          "min_frames": 4,
+          "min_common_tracks": 2,
+          "history_steps": 16,
+          "smoothing_alpha": 0.5,
+          "baseline_frames": 3,
+          "onset_steps": 2,
+          "max_onset_steps": 3,
+          "hold_frames": 3,
+          "min_ball_motion_radii": 0.75,
+          "min_moving_balls": 2,
+          "idle_motion_radii": 0.35,
+          "suddenness_ratio": 2.5,
+          "jitter_global_radii": 0.75,
+          "jitter_relative_radii": 0.35,
+          "max_step": 3,
+          "max_consecutive_failures": 2,
+          "max_failure_fraction": 0.5,
+          "gap_confidence_penalty": 0.85,
+          "min_shot_confidence": 0.55,
+          "ambiguous_confidence_floor": 0.3,
+          "max_confidence": 0.95,
+          "weight_motion": 0.34,
+          "weight_suddenness": 0.3,
+          "weight_count": 0.2,
+          "weight_cue": 0.16,
+          "max_tracks_in_event": 16
+        },
+        "created_at": "2026-12-25T12:34:33+00:00",
+        "assume_fps": null
+      },
+      "tolerance_frames": 2,
+      "overall": {
+        "sequences": 9,
+        "ambiguous_excluded": 1,
+        "abstentions": 0,
+        "damaged": 0,
+        "matrix": {
+          "shot": {
+            "shot": 0,
+            "motion": 0,
+            "no_event": 0,
+            "unusable": 0
+          },
+          "motion": {
+            "shot": 0,
+            "motion": 0,
+            "no_event": 0,
+            "unusable": 0
+          },
+          "no_event": {
+            "shot": 0,
+            "motion": 9,
+            "no_event": 0,
+            "unusable": 0
+          }
+        },
+        "sequence_accuracy": 0.0,
+        "per_class": {
+          "shot": {
+            "tp": 0,
+            "predicted": 0,
+            "actual": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null
+          },
+          "motion": {
+            "tp": 0,
+            "predicted": 9,
+            "actual": 0,
+            "precision": 0.0,
+            "recall": null,
+            "f1": null
+          },
+          "no_event": {
+            "tp": 0,
+            "predicted": 0,
+            "actual": 9,
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          }
+        },
+        "macro_f1": null,
+        "shot_claim": {
+          "positives": 0,
+          "motion": 0,
+          "negatives": 9,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "false_positive_rate": 0.0
+        },
+        "event_level": {
+          "matched_sequences": 0,
+          "false_negative_sequences": 0,
+          "extra_events": 9,
+          "positive_sequences": 0,
+          "precision": 0.0,
+          "recall": null
+        },
+        "timing": {
+          "matches": 0,
+          "unit": "frames",
+          "signed_mean": null,
+          "signed_median": null,
+          "abs_mean": null,
+          "abs_max": null,
+          "tolerance_frames": 2
+        },
+        "ambiguous": [
+          {
+            "sequence_id": "C-aim-0040",
+            "predicted": "motion",
+            "events": 2,
+            "notes": "frames 2-4 are a zoomed view in which ball positions change with the zoom; camera motion cannot be separated from ball motion and no strike is visible"
+          }
+        ]
+      },
+      "clean_only": {
+        "sequences": 9,
+        "ambiguous_excluded": 0,
+        "abstentions": 0,
+        "damaged": 0,
+        "matrix": {
+          "shot": {
+            "shot": 0,
+            "motion": 0,
+            "no_event": 0,
+            "unusable": 0
+          },
+          "motion": {
+            "shot": 0,
+            "motion": 0,
+            "no_event": 0,
+            "unusable": 0
+          },
+          "no_event": {
+            "shot": 0,
+            "motion": 9,
+            "no_event": 0,
+            "unusable": 0
+          }
+        },
+        "sequence_accuracy": 0.0,
+        "per_class": {
+          "shot": {
+            "tp": 0,
+            "predicted": 0,
+            "actual": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null
+          },
+          "motion": {
+            "tp": 0,
+            "predicted": 9,
+            "actual": 0,
+            "precision": 0.0,
+            "recall": null,
+            "f1": null
+          },
+          "no_event": {
+            "tp": 0,
+            "predicted": 0,
+            "actual": 9,
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          }
+        },
+        "macro_f1": null,
+        "shot_claim": {
+          "positives": 0,
+          "motion": 0,
+          "negatives": 9,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "false_positive_rate": 0.0
+        },
+        "event_level": {
+          "matched_sequences": 0,
+          "false_negative_sequences": 0,
+          "extra_events": 9,
+          "positive_sequences": 0,
+          "precision": 0.0,
+          "recall": null
+        },
+        "timing": {
+          "matches": 0,
+          "unit": "frames",
+          "signed_mean": null,
+          "signed_median": null,
+          "abs_mean": null,
+          "abs_max": null,
+          "tolerance_frames": 2
+        },
+        "ambiguous": []
+      },
+      "per_split": {
+        "dev": {
+          "sequences": 5,
+          "ambiguous_excluded": 0,
+          "abstentions": 0,
+          "damaged": 0,
+          "matrix": {
+            "shot": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "motion": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "no_event": {
+              "shot": 0,
+              "motion": 5,
+              "no_event": 0,
+              "unusable": 0
+            }
+          },
+          "sequence_accuracy": 0.0,
+          "per_class": {
+            "shot": {
+              "tp": 0,
+              "predicted": 0,
+              "actual": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null
+            },
+            "motion": {
+              "tp": 0,
+              "predicted": 5,
+              "actual": 0,
+              "precision": 0.0,
+              "recall": null,
+              "f1": null
+            },
+            "no_event": {
+              "tp": 0,
+              "predicted": 0,
+              "actual": 5,
+              "precision": null,
+              "recall": 0.0,
+              "f1": null
+            }
+          },
+          "macro_f1": null,
+          "shot_claim": {
+            "positives": 0,
+            "motion": 0,
+            "negatives": 5,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "false_positive_rate": 0.0
+          },
+          "event_level": {
+            "matched_sequences": 0,
+            "false_negative_sequences": 0,
+            "extra_events": 5,
+            "positive_sequences": 0,
+            "precision": 0.0,
+            "recall": null
+          },
+          "timing": {
+            "matches": 0,
+            "unit": "frames",
+            "signed_mean": null,
+            "signed_median": null,
+            "abs_mean": null,
+            "abs_max": null,
+            "tolerance_frames": 2
+          },
+          "ambiguous": []
+        },
+        "holdout": {
+          "sequences": 4,
+          "ambiguous_excluded": 1,
+          "abstentions": 0,
+          "damaged": 0,
+          "matrix": {
+            "shot": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "motion": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "no_event": {
+              "shot": 0,
+              "motion": 4,
+              "no_event": 0,
+              "unusable": 0
+            }
+          },
+          "sequence_accuracy": 0.0,
+          "per_class": {
+            "shot": {
+              "tp": 0,
+              "predicted": 0,
+              "actual": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null
+            },
+            "motion": {
+              "tp": 0,
+              "predicted": 4,
+              "actual": 0,
+              "precision": 0.0,
+              "recall": null,
+              "f1": null
+            },
+            "no_event": {
+              "tp": 0,
+              "predicted": 0,
+              "actual": 4,
+              "precision": null,
+              "recall": 0.0,
+              "f1": null
+            }
+          },
+          "macro_f1": null,
+          "shot_claim": {
+            "positives": 0,
+            "motion": 0,
+            "negatives": 4,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "false_positive_rate": 0.0
+          },
+          "event_level": {
+            "matched_sequences": 0,
+            "false_negative_sequences": 0,
+            "extra_events": 4,
+            "positive_sequences": 0,
+            "precision": 0.0,
+            "recall": null
+          },
+          "timing": {
+            "matches": 0,
+            "unit": "frames",
+            "signed_mean": null,
+            "signed_median": null,
+            "abs_mean": null,
+            "abs_max": null,
+            "tolerance_frames": 2
+          },
+          "ambiguous": [
+            {
+              "sequence_id": "C-aim-0040",
+              "predicted": "motion",
+              "events": 2,
+              "notes": "frames 2-4 are a zoomed view in which ball positions change with the zoom; camera motion cannot be separated from ball motion and no strike is visible"
+            }
+          ]
+        }
+      },
+      "per_scenario": {
+        "aiming": {
+          "sequences": 4,
+          "ambiguous_excluded": 1,
+          "abstentions": 0,
+          "damaged": 0,
+          "matrix": {
+            "shot": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "motion": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "no_event": {
+              "shot": 0,
+              "motion": 4,
+              "no_event": 0,
+              "unusable": 0
+            }
+          },
+          "sequence_accuracy": 0.0,
+          "per_class": {
+            "shot": {
+              "tp": 0,
+              "predicted": 0,
+              "actual": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null
+            },
+            "motion": {
+              "tp": 0,
+              "predicted": 4,
+              "actual": 0,
+              "precision": 0.0,
+              "recall": null,
+              "f1": null
+            },
+            "no_event": {
+              "tp": 0,
+              "predicted": 0,
+              "actual": 4,
+              "precision": null,
+              "recall": 0.0,
+              "f1": null
+            }
+          },
+          "macro_f1": null,
+          "shot_claim": {
+            "positives": 0,
+            "motion": 0,
+            "negatives": 4,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "false_positive_rate": 0.0
+          },
+          "event_level": {
+            "matched_sequences": 0,
+            "false_negative_sequences": 0,
+            "extra_events": 4,
+            "positive_sequences": 0,
+            "precision": 0.0,
+            "recall": null
+          },
+          "timing": {
+            "matches": 0,
+            "unit": "frames",
+            "signed_mean": null,
+            "signed_median": null,
+            "abs_mean": null,
+            "abs_max": null,
+            "tolerance_frames": 2
+          },
+          "ambiguous": [
+            {
+              "sequence_id": "C-aim-0040",
+              "predicted": "motion",
+              "events": 2,
+              "notes": "frames 2-4 are a zoomed view in which ball positions change with the zoom; camera motion cannot be separated from ball motion and no strike is visible"
+            }
+          ]
+        },
+        "gameplay": {
+          "sequences": 7,
+          "ambiguous_excluded": 1,
+          "abstentions": 0,
+          "damaged": 0,
+          "matrix": {
+            "shot": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "motion": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "no_event": {
+              "shot": 0,
+              "motion": 7,
+              "no_event": 0,
+              "unusable": 0
+            }
+          },
+          "sequence_accuracy": 0.0,
+          "per_class": {
+            "shot": {
+              "tp": 0,
+              "predicted": 0,
+              "actual": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null
+            },
+            "motion": {
+              "tp": 0,
+              "predicted": 7,
+              "actual": 0,
+              "precision": 0.0,
+              "recall": null,
+              "f1": null
+            },
+            "no_event": {
+              "tp": 0,
+              "predicted": 0,
+              "actual": 7,
+              "precision": null,
+              "recall": 0.0,
+              "f1": null
+            }
+          },
+          "macro_f1": null,
+          "shot_claim": {
+            "positives": 0,
+            "motion": 0,
+            "negatives": 7,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "false_positive_rate": 0.0
+          },
+          "event_level": {
+            "matched_sequences": 0,
+            "false_negative_sequences": 0,
+            "extra_events": 7,
+            "positive_sequences": 0,
+            "precision": 0.0,
+            "recall": null
+          },
+          "timing": {
+            "matches": 0,
+            "unit": "frames",
+            "signed_mean": null,
+            "signed_median": null,
+            "abs_mean": null,
+            "abs_max": null,
+            "tolerance_frames": 2
+          },
+          "ambiguous": [
+            {
+              "sequence_id": "C-aim-0040",
+              "predicted": "motion",
+              "events": 2,
+              "notes": "frames 2-4 are a zoomed view in which ball positions change with the zoom; camera motion cannot be separated from ball motion and no strike is visible"
+            }
+          ]
+        },
+        "hud_overlap": {
+          "sequences": 5,
+          "ambiguous_excluded": 0,
+          "abstentions": 0,
+          "damaged": 0,
+          "matrix": {
+            "shot": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "motion": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "no_event": {
+              "shot": 0,
+              "motion": 5,
+              "no_event": 0,
+              "unusable": 0
+            }
+          },
+          "sequence_accuracy": 0.0,
+          "per_class": {
+            "shot": {
+              "tp": 0,
+              "predicted": 0,
+              "actual": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null
+            },
+            "motion": {
+              "tp": 0,
+              "predicted": 5,
+              "actual": 0,
+              "precision": 0.0,
+              "recall": null,
+              "f1": null
+            },
+            "no_event": {
+              "tp": 0,
+              "predicted": 0,
+              "actual": 5,
+              "precision": null,
+              "recall": 0.0,
+              "f1": null
+            }
+          },
+          "macro_f1": null,
+          "shot_claim": {
+            "positives": 0,
+            "motion": 0,
+            "negatives": 5,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "false_positive_rate": 0.0
+          },
+          "event_level": {
+            "matched_sequences": 0,
+            "false_negative_sequences": 0,
+            "extra_events": 5,
+            "positive_sequences": 0,
+            "precision": 0.0,
+            "recall": null
+          },
+          "timing": {
+            "matches": 0,
+            "unit": "frames",
+            "signed_mean": null,
+            "signed_median": null,
+            "abs_mean": null,
+            "abs_max": null,
+            "tolerance_frames": 2
+          },
+          "ambiguous": []
+        },
+        "menu": {
+          "sequences": 2,
+          "ambiguous_excluded": 0,
+          "abstentions": 0,
+          "damaged": 0,
+          "matrix": {
+            "shot": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "motion": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "no_event": {
+              "shot": 0,
+              "motion": 2,
+              "no_event": 0,
+              "unusable": 0
+            }
+          },
+          "sequence_accuracy": 0.0,
+          "per_class": {
+            "shot": {
+              "tp": 0,
+              "predicted": 0,
+              "actual": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null
+            },
+            "motion": {
+              "tp": 0,
+              "predicted": 2,
+              "actual": 0,
+              "precision": 0.0,
+              "recall": null,
+              "f1": null
+            },
+            "no_event": {
+              "tp": 0,
+              "predicted": 0,
+              "actual": 2,
+              "precision": null,
+              "recall": 0.0,
+              "f1": null
+            }
+          },
+          "macro_f1": null,
+          "shot_claim": {
+            "positives": 0,
+            "motion": 0,
+            "negatives": 2,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "false_positive_rate": 0.0
+          },
+          "event_level": {
+            "matched_sequences": 0,
+            "false_negative_sequences": 0,
+            "extra_events": 2,
+            "positive_sequences": 0,
+            "precision": 0.0,
+            "recall": null
+          },
+          "timing": {
+            "matches": 0,
+            "unit": "frames",
+            "signed_mean": null,
+            "signed_median": null,
+            "abs_mean": null,
+            "abs_max": null,
+            "tolerance_frames": 2
+          },
+          "ambiguous": []
+        },
+        "skin": {
+          "sequences": 2,
+          "ambiguous_excluded": 1,
+          "abstentions": 0,
+          "damaged": 0,
+          "matrix": {
+            "shot": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "motion": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "no_event": {
+              "shot": 0,
+              "motion": 2,
+              "no_event": 0,
+              "unusable": 0
+            }
+          },
+          "sequence_accuracy": 0.0,
+          "per_class": {
+            "shot": {
+              "tp": 0,
+              "predicted": 0,
+              "actual": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null
+            },
+            "motion": {
+              "tp": 0,
+              "predicted": 2,
+              "actual": 0,
+              "precision": 0.0,
+              "recall": null,
+              "f1": null
+            },
+            "no_event": {
+              "tp": 0,
+              "predicted": 0,
+              "actual": 2,
+              "precision": null,
+              "recall": 0.0,
+              "f1": null
+            }
+          },
+          "macro_f1": null,
+          "shot_claim": {
+            "positives": 0,
+            "motion": 0,
+            "negatives": 2,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "false_positive_rate": 0.0
+          },
+          "event_level": {
+            "matched_sequences": 0,
+            "false_negative_sequences": 0,
+            "extra_events": 2,
+            "positive_sequences": 0,
+            "precision": 0.0,
+            "recall": null
+          },
+          "timing": {
+            "matches": 0,
+            "unit": "frames",
+            "signed_mean": null,
+            "signed_median": null,
+            "abs_mean": null,
+            "abs_max": null,
+            "tolerance_frames": 2
+          },
+          "ambiguous": [
+            {
+              "sequence_id": "C-aim-0040",
+              "predicted": "motion",
+              "events": 2,
+              "notes": "frames 2-4 are a zoomed view in which ball positions change with the zoom; camera motion cannot be separated from ball motion and no strike is visible"
+            }
+          ]
+        },
+        "transition": {
+          "sequences": 5,
+          "ambiguous_excluded": 0,
+          "abstentions": 0,
+          "damaged": 0,
+          "matrix": {
+            "shot": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "motion": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "no_event": {
+              "shot": 0,
+              "motion": 5,
+              "no_event": 0,
+              "unusable": 0
+            }
+          },
+          "sequence_accuracy": 0.0,
+          "per_class": {
+            "shot": {
+              "tp": 0,
+              "predicted": 0,
+              "actual": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null
+            },
+            "motion": {
+              "tp": 0,
+              "predicted": 5,
+              "actual": 0,
+              "precision": 0.0,
+              "recall": null,
+              "f1": null
+            },
+            "no_event": {
+              "tp": 0,
+              "predicted": 0,
+              "actual": 5,
+              "precision": null,
+              "recall": 0.0,
+              "f1": null
+            }
+          },
+          "macro_f1": null,
+          "shot_claim": {
+            "positives": 0,
+            "motion": 0,
+            "negatives": 5,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "false_positive_rate": 0.0
+          },
+          "event_level": {
+            "matched_sequences": 0,
+            "false_negative_sequences": 0,
+            "extra_events": 5,
+            "positive_sequences": 0,
+            "precision": 0.0,
+            "recall": null
+          },
+          "timing": {
+            "matches": 0,
+            "unit": "frames",
+            "signed_mean": null,
+            "signed_median": null,
+            "abs_mean": null,
+            "abs_max": null,
+            "tolerance_frames": 2
+          },
+          "ambiguous": []
+        }
+      },
+      "sequences": [
+        {
+          "sequence_id": "A-aim-0466",
+          "split": "dev",
+          "scenario": [
+            "gameplay",
+            "aiming",
+            "hud_overlap"
+          ],
+          "expected_label": "no_event",
+          "expected": "no_event",
+          "predicted": "motion",
+          "detector_status": "motion_possible",
+          "events": 1,
+          "event_statuses": [
+            "motion_possible"
+          ],
+          "frames": 10,
+          "frames_failed": 0,
+          "dropped_frames": 0,
+          "damaged": false,
+          "onset_frame": null,
+          "onset_window": 2,
+          "matched": [],
+          "extra_events": 1,
+          "tp": 0,
+          "fn": 0,
+          "shot_claim": false,
+          "abstained": false,
+          "timing_errors": [],
+          "confidence": 0.4923,
+          "notes": "frames 4-8 show the same ball layout (annotated centres identical); frames 1-3 and 9 are table-skin transitions; no strike in the window"
+        },
+        {
+          "sequence_id": "A-aim-0600",
+          "split": "dev",
+          "scenario": [
+            "gameplay",
+            "aiming",
+            "hud_overlap"
+          ],
+          "expected_label": "no_event",
+          "expected": "no_event",
+          "predicted": "motion",
+          "detector_status": "motion_possible",
+          "events": 1,
+          "event_statuses": [
+            "motion_possible"
+          ],
+          "frames": 10,
+          "frames_failed": 0,
+          "dropped_frames": 0,
+          "damaged": false,
+          "onset_frame": null,
+          "onset_window": 2,
+          "matched": [],
+          "extra_events": 1,
+          "tp": 0,
+          "fn": 0,
+          "shot_claim": false,
+          "abstained": false,
+          "timing_errors": [],
+          "confidence": 0.5709,
+          "notes": "3 of the 10 frames are skin transitions; the teal frames repeat the same layout; no strike"
+        },
+        {
+          "sequence_id": "A-cut-0496",
+          "split": "holdout",
+          "scenario": [
+            "gameplay",
+            "transition",
+            "hud_overlap"
+          ],
+          "expected_label": "no_event",
+          "expected": "no_event",
+          "predicted": "motion",
+          "detector_status": "motion_possible",
+          "events": 1,
+          "event_statuses": [
+            "motion_possible"
+          ],
+          "frames": 10,
+          "frames_failed": 1,
+          "dropped_frames": 0,
+          "damaged": false,
+          "onset_frame": null,
+          "onset_window": 2,
+          "matched": [],
+          "extra_events": 1,
+          "tp": 0,
+          "fn": 0,
+          "shot_claim": false,
+          "abstained": false,
+          "timing_errors": [],
+          "confidence": 0.5177,
+          "notes": "a cut or rotation in every frame; no ball moves relative to its table; no strike"
+        },
+        {
+          "sequence_id": "A-cut-0505",
+          "split": "dev",
+          "scenario": [
+            "gameplay",
+            "transition",
+            "hud_overlap"
+          ],
+          "expected_label": "no_event",
+          "expected": "no_event",
+          "predicted": "motion",
+          "detector_status": "motion_possible",
+          "events": 1,
+          "event_statuses": [
+            "motion_possible"
+          ],
+          "frames": 10,
+          "frames_failed": 1,
+          "dropped_frames": 0,
+          "damaged": false,
+          "onset_frame": null,
+          "onset_window": 2,
+          "matched": [],
+          "extra_events": 1,
+          "tp": 0,
+          "fn": 0,
+          "shot_claim": false,
+          "abstained": false,
+          "timing_errors": [],
+          "confidence": 0.4918,
+          "notes": "every frame is a different skin/rotation, so the scene moves but no ball moves relative to its table; no strike"
+        },
+        {
+          "sequence_id": "A-play-0520",
+          "split": "holdout",
+          "scenario": [
+            "gameplay",
+            "aiming",
+            "hud_overlap"
+          ],
+          "expected_label": "no_event",
+          "expected": "no_event",
+          "predicted": "motion",
+          "detector_status": "motion_possible",
+          "events": 1,
+          "event_statuses": [
+            "motion_possible"
+          ],
+          "frames": 10,
+          "frames_failed": 0,
+          "dropped_frames": 0,
+          "damaged": false,
+          "onset_frame": null,
+          "onset_window": 2,
+          "matched": [],
+          "extra_events": 1,
+          "tp": 0,
+          "fn": 0,
+          "shot_claim": false,
+          "abstained": false,
+          "timing_errors": [],
+          "confidence": 0.5234,
+          "notes": "transitions at frames 0-2; frames 3-9 are identical; no strike"
+        },
+        {
+          "sequence_id": "B-carousel-0004",
+          "split": "dev",
+          "scenario": [
+            "menu",
+            "transition"
+          ],
+          "expected_label": "no_event",
+          "expected": "no_event",
+          "predicted": "motion",
+          "detector_status": "motion_possible",
+          "events": 1,
+          "event_statuses": [
+            "motion_possible"
+          ],
+          "frames": 10,
+          "frames_failed": 0,
+          "dropped_frames": 0,
+          "damaged": false,
+          "onset_frame": null,
+          "onset_window": 2,
+          "matched": [],
+          "extra_events": 1,
+          "tp": 0,
+          "fn": 0,
+          "shot_claim": false,
+          "abstained": false,
+          "timing_errors": [],
+          "confidence": 0.5879,
+          "notes": "rack intact in all 10 frames while the preview rotates and re-skins; nothing was struck"
+        },
+        {
+          "sequence_id": "B-carousel-0120",
+          "split": "holdout",
+          "scenario": [
+            "menu",
+            "transition"
+          ],
+          "expected_label": "no_event",
+          "expected": "no_event",
+          "predicted": "motion",
+          "detector_status": "motion_possible",
+          "events": 1,
+          "event_statuses": [
+            "motion_possible"
+          ],
+          "frames": 10,
+          "frames_failed": 0,
+          "dropped_frames": 0,
+          "damaged": false,
+          "onset_frame": null,
+          "onset_window": 2,
+          "matched": [],
+          "extra_events": 1,
+          "tp": 0,
+          "fn": 0,
+          "shot_claim": false,
+          "abstained": false,
+          "timing_errors": [],
+          "confidence": 0.4935,
+          "notes": "rack intact in all 10 frames of the preview animation; nothing was struck"
+        },
+        {
+          "sequence_id": "C-aim-0018",
+          "split": "dev",
+          "scenario": [
+            "gameplay",
+            "aiming",
+            "skin"
+          ],
+          "expected_label": "no_event",
+          "expected": "no_event",
+          "predicted": "motion",
+          "detector_status": "motion_possible",
+          "events": 1,
+          "event_statuses": [
+            "motion_possible"
+          ],
+          "frames": 10,
+          "frames_failed": 1,
+          "dropped_frames": 0,
+          "damaged": false,
+          "onset_frame": null,
+          "onset_window": 2,
+          "matched": [],
+          "extra_events": 1,
+          "tp": 0,
+          "fn": 0,
+          "shot_claim": false,
+          "abstained": false,
+          "timing_errors": [],
+          "confidence": 0.5185,
+          "notes": "4 skin transitions and a white wipe; the orange frames repeat the same layout; no strike"
+        },
+        {
+          "sequence_id": "C-aim-0040",
+          "split": "holdout",
+          "scenario": [
+            "gameplay",
+            "aiming",
+            "skin"
+          ],
+          "expected_label": "ambiguous",
+          "expected": null,
+          "predicted": "motion",
+          "detector_status": "motion_possible",
+          "events": 2,
+          "event_statuses": [
+            "motion_possible",
+            "motion_possible"
+          ],
+          "frames": 10,
+          "frames_failed": 3,
+          "dropped_frames": 0,
+          "damaged": true,
+          "onset_frame": null,
+          "onset_window": 2,
+          "matched": [],
+          "extra_events": 2,
+          "tp": 0,
+          "fn": 0,
+          "shot_claim": false,
+          "abstained": false,
+          "timing_errors": [],
+          "confidence": 0.4748,
+          "notes": "frames 2-4 are a zoomed view in which ball positions change with the zoom; camera motion cannot be separated from ball motion and no strike is visible"
+        },
+        {
+          "sequence_id": "C-cut-0030",
+          "split": "holdout",
+          "scenario": [
+            "gameplay",
+            "transition",
+            "skin"
+          ],
+          "expected_label": "no_event",
+          "expected": "no_event",
+          "predicted": "motion",
+          "detector_status": "motion_possible",
+          "events": 1,
+          "event_statuses": [
+            "motion_possible"
+          ],
+          "frames": 10,
+          "frames_failed": 2,
+          "dropped_frames": 0,
+          "damaged": false,
+          "onset_frame": null,
+          "onset_window": 2,
+          "matched": [],
+          "extra_events": 1,
+          "tp": 0,
+          "fn": 0,
+          "shot_claim": false,
+          "abstained": false,
+          "timing_errors": [],
+          "confidence": 0.5099,
+          "notes": "hard cuts plus a 'You are Solids!' overlay; each skin shows one layout; no strike"
+        }
+      ],
+      "privacy": {
+        "frames_read_for_evaluation": 0,
+        "note": "evaluation reads payloads and detections only; no image is opened"
+      },
+      "entry_name": "real_captures_v1"
+    },
+    {
+      "format": "shot-event-evaluation",
+      "version": 1,
+      "corpus": {
+        "name": "synthetic_scenes_v1",
+        "provenance": "synthetic",
+        "fingerprint": "bada8d39cb9591806d1aba02621842c91912bdca9c68d84734f710eb8cbd47d3",
+        "totals": {
+          "sequences": 13,
+          "frames": 0,
+          "splits": {
+            "dev": 9,
+            "holdout": 4
+          },
+          "scenarios": {
+            "break": 5,
+            "cue": 1,
+            "damaged": 2,
+            "dropped_frame": 1,
+            "global_motion": 2,
+            "gradual": 1,
+            "jitter": 2,
+            "short_burst": 1,
+            "single_ball": 1,
+            "stationary": 1,
+            "tracking_artefact": 1
+          }
+        },
+        "notes": "payload-only fixtures generated by tests/shot_scene.py; no image is involved and no real capture is included",
+        "source": {
+          "kind": "generated",
+          "generator": "tests/shot_scene.py"
+        },
+        "raw_policy": {
+          "stored": false,
+          "copied_to": null,
+          "note": "synthetic scenes have no pixels at all"
+        }
+      },
+      "labels": {
+        "labeller": "construction (tests/shot_scene.py)",
+        "method": "labels are read off the generator: the scene builders state which frame motion starts on and whether the scene contains a strike; the detector is not consulted",
+        "counts": {
+          "motion": 3,
+          "no_event": 5,
+          "shot": 5
+        }
+      },
+      "run": {
+        "stage": "detection-only",
+        "detector_config_source": "replay:defaults",
+        "detector_config": {
+          "min_frames": 4,
+          "min_common_tracks": 2,
+          "history_steps": 16,
+          "smoothing_alpha": 0.5,
+          "baseline_frames": 3,
+          "onset_steps": 2,
+          "max_onset_steps": 3,
+          "hold_frames": 3,
+          "min_ball_motion_radii": 0.75,
+          "min_moving_balls": 2,
+          "idle_motion_radii": 0.35,
+          "suddenness_ratio": 2.5,
+          "jitter_global_radii": 0.75,
+          "jitter_relative_radii": 0.35,
+          "max_step": 3,
+          "max_consecutive_failures": 2,
+          "max_failure_fraction": 0.5,
+          "gap_confidence_penalty": 0.85,
+          "min_shot_confidence": 0.55,
+          "ambiguous_confidence_floor": 0.3,
+          "max_confidence": 0.95,
+          "weight_motion": 0.34,
+          "weight_suddenness": 0.3,
+          "weight_count": 0.2,
+          "weight_cue": 0.16,
+          "max_tracks_in_event": 16
+        },
+        "created_at": "2026-12-25T12:38:48+00:00",
+        "assume_fps": null
+      },
+      "tolerance_frames": 2,
+      "overall": {
+        "sequences": 13,
+        "ambiguous_excluded": 0,
+        "abstentions": 0,
+        "damaged": 1,
+        "matrix": {
+          "shot": {
+            "shot": 3,
+            "motion": 2,
+            "no_event": 0,
+            "unusable": 0
+          },
+          "motion": {
+            "shot": 0,
+            "motion": 3,
+            "no_event": 0,
+            "unusable": 0
+          },
+          "no_event": {
+            "shot": 0,
+            "motion": 3,
+            "no_event": 2,
+            "unusable": 0
+          }
+        },
+        "sequence_accuracy": 0.6154,
+        "per_class": {
+          "shot": {
+            "tp": 3,
+            "predicted": 3,
+            "actual": 5,
+            "precision": 1.0,
+            "recall": 0.6,
+            "f1": 0.75
+          },
+          "motion": {
+            "tp": 3,
+            "predicted": 8,
+            "actual": 3,
+            "precision": 0.375,
+            "recall": 1.0,
+            "f1": 0.5455
+          },
+          "no_event": {
+            "tp": 2,
+            "predicted": 2,
+            "actual": 5,
+            "precision": 1.0,
+            "recall": 0.4,
+            "f1": 0.5714
+          }
+        },
+        "macro_f1": 0.6223,
+        "shot_claim": {
+          "positives": 5,
+          "motion": 3,
+          "negatives": 8,
+          "tp": 3,
+          "fp": 0,
+          "fn": 2,
+          "precision": 1.0,
+          "recall": 0.6,
+          "f1": 0.75,
+          "false_positive_rate": 0.0
+        },
+        "event_level": {
+          "matched_sequences": 7,
+          "false_negative_sequences": 1,
+          "extra_events": 3,
+          "positive_sequences": 8,
+          "precision": 0.7,
+          "recall": 0.875
+        },
+        "timing": {
+          "matches": 7,
+          "unit": "frames",
+          "signed_mean": -0.57,
+          "signed_median": -1,
+          "abs_mean": 1.14,
+          "abs_max": 2,
+          "tolerance_frames": 2
+        },
+        "ambiguous": []
+      },
+      "clean_only": {
+        "sequences": 12,
+        "ambiguous_excluded": 0,
+        "abstentions": 0,
+        "damaged": 0,
+        "matrix": {
+          "shot": {
+            "shot": 3,
+            "motion": 1,
+            "no_event": 0,
+            "unusable": 0
+          },
+          "motion": {
+            "shot": 0,
+            "motion": 3,
+            "no_event": 0,
+            "unusable": 0
+          },
+          "no_event": {
+            "shot": 0,
+            "motion": 3,
+            "no_event": 2,
+            "unusable": 0
+          }
+        },
+        "sequence_accuracy": 0.6667,
+        "per_class": {
+          "shot": {
+            "tp": 3,
+            "predicted": 3,
+            "actual": 4,
+            "precision": 1.0,
+            "recall": 0.75,
+            "f1": 0.8571
+          },
+          "motion": {
+            "tp": 3,
+            "predicted": 7,
+            "actual": 3,
+            "precision": 0.4286,
+            "recall": 1.0,
+            "f1": 0.6
+          },
+          "no_event": {
+            "tp": 2,
+            "predicted": 2,
+            "actual": 5,
+            "precision": 1.0,
+            "recall": 0.4,
+            "f1": 0.5714
+          }
+        },
+        "macro_f1": 0.6762,
+        "shot_claim": {
+          "positives": 4,
+          "motion": 3,
+          "negatives": 8,
+          "tp": 3,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1.0,
+          "recall": 0.75,
+          "f1": 0.8571,
+          "false_positive_rate": 0.0
+        },
+        "event_level": {
+          "matched_sequences": 6,
+          "false_negative_sequences": 1,
+          "extra_events": 3,
+          "positive_sequences": 7,
+          "precision": 0.6667,
+          "recall": 0.8571
+        },
+        "timing": {
+          "matches": 6,
+          "unit": "frames",
+          "signed_mean": -0.5,
+          "signed_median": -1.0,
+          "abs_mean": 1.17,
+          "abs_max": 2,
+          "tolerance_frames": 2
+        },
+        "ambiguous": []
+      },
+      "per_split": {
+        "dev": {
+          "sequences": 9,
+          "ambiguous_excluded": 0,
+          "abstentions": 0,
+          "damaged": 0,
+          "matrix": {
+            "shot": {
+              "shot": 1,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "motion": {
+              "shot": 0,
+              "motion": 3,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "no_event": {
+              "shot": 0,
+              "motion": 3,
+              "no_event": 2,
+              "unusable": 0
+            }
+          },
+          "sequence_accuracy": 0.6667,
+          "per_class": {
+            "shot": {
+              "tp": 1,
+              "predicted": 1,
+              "actual": 1,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "motion": {
+              "tp": 3,
+              "predicted": 6,
+              "actual": 3,
+              "precision": 0.5,
+              "recall": 1.0,
+              "f1": 0.6667
+            },
+            "no_event": {
+              "tp": 2,
+              "predicted": 2,
+              "actual": 5,
+              "precision": 1.0,
+              "recall": 0.4,
+              "f1": 0.5714
+            }
+          },
+          "macro_f1": 0.746,
+          "shot_claim": {
+            "positives": 1,
+            "motion": 3,
+            "negatives": 8,
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "false_positive_rate": 0.0
+          },
+          "event_level": {
+            "matched_sequences": 4,
+            "false_negative_sequences": 0,
+            "extra_events": 3,
+            "positive_sequences": 4,
+            "precision": 0.5714,
+            "recall": 1.0
+          },
+          "timing": {
+            "matches": 4,
+            "unit": "frames",
+            "signed_mean": -0.25,
+            "signed_median": -1.0,
+            "abs_mean": 1.25,
+            "abs_max": 2,
+            "tolerance_frames": 2
+          },
+          "ambiguous": []
+        },
+        "holdout": {
+          "sequences": 4,
+          "ambiguous_excluded": 0,
+          "abstentions": 0,
+          "damaged": 1,
+          "matrix": {
+            "shot": {
+              "shot": 2,
+              "motion": 2,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "motion": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "no_event": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            }
+          },
+          "sequence_accuracy": 0.5,
+          "per_class": {
+            "shot": {
+              "tp": 2,
+              "predicted": 2,
+              "actual": 4,
+              "precision": 1.0,
+              "recall": 0.5,
+              "f1": 0.6667
+            },
+            "motion": {
+              "tp": 0,
+              "predicted": 2,
+              "actual": 0,
+              "precision": 0.0,
+              "recall": null,
+              "f1": null
+            },
+            "no_event": {
+              "tp": 0,
+              "predicted": 0,
+              "actual": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null
+            }
+          },
+          "macro_f1": 0.6667,
+          "shot_claim": {
+            "positives": 4,
+            "motion": 0,
+            "negatives": 0,
+            "tp": 2,
+            "fp": 0,
+            "fn": 2,
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.6667,
+            "false_positive_rate": null
+          },
+          "event_level": {
+            "matched_sequences": 3,
+            "false_negative_sequences": 1,
+            "extra_events": 0,
+            "positive_sequences": 4,
+            "precision": 1.0,
+            "recall": 0.75
+          },
+          "timing": {
+            "matches": 3,
+            "unit": "frames",
+            "signed_mean": -1.0,
+            "signed_median": -1,
+            "abs_mean": 1.0,
+            "abs_max": 1,
+            "tolerance_frames": 2
+          },
+          "ambiguous": []
+        }
+      },
+      "per_scenario": {
+        "break": {
+          "sequences": 5,
+          "ambiguous_excluded": 0,
+          "abstentions": 0,
+          "damaged": 1,
+          "matrix": {
+            "shot": {
+              "shot": 3,
+              "motion": 2,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "motion": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "no_event": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            }
+          },
+          "sequence_accuracy": 0.6,
+          "per_class": {
+            "shot": {
+              "tp": 3,
+              "predicted": 3,
+              "actual": 5,
+              "precision": 1.0,
+              "recall": 0.6,
+              "f1": 0.75
+            },
+            "motion": {
+              "tp": 0,
+              "predicted": 2,
+              "actual": 0,
+              "precision": 0.0,
+              "recall": null,
+              "f1": null
+            },
+            "no_event": {
+              "tp": 0,
+              "predicted": 0,
+              "actual": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null
+            }
+          },
+          "macro_f1": 0.75,
+          "shot_claim": {
+            "positives": 5,
+            "motion": 0,
+            "negatives": 0,
+            "tp": 3,
+            "fp": 0,
+            "fn": 2,
+            "precision": 1.0,
+            "recall": 0.6,
+            "f1": 0.75,
+            "false_positive_rate": null
+          },
+          "event_level": {
+            "matched_sequences": 4,
+            "false_negative_sequences": 1,
+            "extra_events": 0,
+            "positive_sequences": 5,
+            "precision": 1.0,
+            "recall": 0.8
+          },
+          "timing": {
+            "matches": 4,
+            "unit": "frames",
+            "signed_mean": -1.0,
+            "signed_median": -1.0,
+            "abs_mean": 1.0,
+            "abs_max": 1,
+            "tolerance_frames": 2
+          },
+          "ambiguous": []
+        },
+        "cue": {
+          "sequences": 1,
+          "ambiguous_excluded": 0,
+          "abstentions": 0,
+          "damaged": 0,
+          "matrix": {
+            "shot": {
+              "shot": 1,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "motion": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "no_event": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            }
+          },
+          "sequence_accuracy": 1.0,
+          "per_class": {
+            "shot": {
+              "tp": 1,
+              "predicted": 1,
+              "actual": 1,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "motion": {
+              "tp": 0,
+              "predicted": 0,
+              "actual": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null
+            },
+            "no_event": {
+              "tp": 0,
+              "predicted": 0,
+              "actual": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null
+            }
+          },
+          "macro_f1": 1.0,
+          "shot_claim": {
+            "positives": 1,
+            "motion": 0,
+            "negatives": 0,
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "false_positive_rate": null
+          },
+          "event_level": {
+            "matched_sequences": 1,
+            "false_negative_sequences": 0,
+            "extra_events": 0,
+            "positive_sequences": 1,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "timing": {
+            "matches": 1,
+            "unit": "frames",
+            "signed_mean": -1.0,
+            "signed_median": -1,
+            "abs_mean": 1.0,
+            "abs_max": 1,
+            "tolerance_frames": 2
+          },
+          "ambiguous": []
+        },
+        "damaged": {
+          "sequences": 2,
+          "ambiguous_excluded": 0,
+          "abstentions": 0,
+          "damaged": 1,
+          "matrix": {
+            "shot": {
+              "shot": 0,
+              "motion": 2,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "motion": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "no_event": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            }
+          },
+          "sequence_accuracy": 0.0,
+          "per_class": {
+            "shot": {
+              "tp": 0,
+              "predicted": 0,
+              "actual": 2,
+              "precision": null,
+              "recall": 0.0,
+              "f1": null
+            },
+            "motion": {
+              "tp": 0,
+              "predicted": 2,
+              "actual": 0,
+              "precision": 0.0,
+              "recall": null,
+              "f1": null
+            },
+            "no_event": {
+              "tp": 0,
+              "predicted": 0,
+              "actual": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null
+            }
+          },
+          "macro_f1": null,
+          "shot_claim": {
+            "positives": 2,
+            "motion": 0,
+            "negatives": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 2,
+            "precision": null,
+            "recall": 0.0,
+            "f1": null,
+            "false_positive_rate": null
+          },
+          "event_level": {
+            "matched_sequences": 1,
+            "false_negative_sequences": 1,
+            "extra_events": 0,
+            "positive_sequences": 2,
+            "precision": 1.0,
+            "recall": 0.5
+          },
+          "timing": {
+            "matches": 1,
+            "unit": "frames",
+            "signed_mean": -1.0,
+            "signed_median": -1,
+            "abs_mean": 1.0,
+            "abs_max": 1,
+            "tolerance_frames": 2
+          },
+          "ambiguous": []
+        },
+        "dropped_frame": {
+          "sequences": 1,
+          "ambiguous_excluded": 0,
+          "abstentions": 0,
+          "damaged": 0,
+          "matrix": {
+            "shot": {
+              "shot": 1,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "motion": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "no_event": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            }
+          },
+          "sequence_accuracy": 1.0,
+          "per_class": {
+            "shot": {
+              "tp": 1,
+              "predicted": 1,
+              "actual": 1,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "motion": {
+              "tp": 0,
+              "predicted": 0,
+              "actual": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null
+            },
+            "no_event": {
+              "tp": 0,
+              "predicted": 0,
+              "actual": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null
+            }
+          },
+          "macro_f1": 1.0,
+          "shot_claim": {
+            "positives": 1,
+            "motion": 0,
+            "negatives": 0,
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "false_positive_rate": null
+          },
+          "event_level": {
+            "matched_sequences": 1,
+            "false_negative_sequences": 0,
+            "extra_events": 0,
+            "positive_sequences": 1,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "timing": {
+            "matches": 1,
+            "unit": "frames",
+            "signed_mean": -1.0,
+            "signed_median": -1,
+            "abs_mean": 1.0,
+            "abs_max": 1,
+            "tolerance_frames": 2
+          },
+          "ambiguous": []
+        },
+        "global_motion": {
+          "sequences": 2,
+          "ambiguous_excluded": 0,
+          "abstentions": 0,
+          "damaged": 0,
+          "matrix": {
+            "shot": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "motion": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "no_event": {
+              "shot": 0,
+              "motion": 2,
+              "no_event": 0,
+              "unusable": 0
+            }
+          },
+          "sequence_accuracy": 0.0,
+          "per_class": {
+            "shot": {
+              "tp": 0,
+              "predicted": 0,
+              "actual": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null
+            },
+            "motion": {
+              "tp": 0,
+              "predicted": 2,
+              "actual": 0,
+              "precision": 0.0,
+              "recall": null,
+              "f1": null
+            },
+            "no_event": {
+              "tp": 0,
+              "predicted": 0,
+              "actual": 2,
+              "precision": null,
+              "recall": 0.0,
+              "f1": null
+            }
+          },
+          "macro_f1": null,
+          "shot_claim": {
+            "positives": 0,
+            "motion": 0,
+            "negatives": 2,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "false_positive_rate": 0.0
+          },
+          "event_level": {
+            "matched_sequences": 0,
+            "false_negative_sequences": 0,
+            "extra_events": 2,
+            "positive_sequences": 0,
+            "precision": 0.0,
+            "recall": null
+          },
+          "timing": {
+            "matches": 0,
+            "unit": "frames",
+            "signed_mean": null,
+            "signed_median": null,
+            "abs_mean": null,
+            "abs_max": null,
+            "tolerance_frames": 2
+          },
+          "ambiguous": []
+        },
+        "gradual": {
+          "sequences": 1,
+          "ambiguous_excluded": 0,
+          "abstentions": 0,
+          "damaged": 0,
+          "matrix": {
+            "shot": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "motion": {
+              "shot": 0,
+              "motion": 1,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "no_event": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            }
+          },
+          "sequence_accuracy": 1.0,
+          "per_class": {
+            "shot": {
+              "tp": 0,
+              "predicted": 0,
+              "actual": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null
+            },
+            "motion": {
+              "tp": 1,
+              "predicted": 1,
+              "actual": 1,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "no_event": {
+              "tp": 0,
+              "predicted": 0,
+              "actual": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null
+            }
+          },
+          "macro_f1": 1.0,
+          "shot_claim": {
+            "positives": 0,
+            "motion": 1,
+            "negatives": 1,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "false_positive_rate": 0.0
+          },
+          "event_level": {
+            "matched_sequences": 1,
+            "false_negative_sequences": 0,
+            "extra_events": 0,
+            "positive_sequences": 1,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "timing": {
+            "matches": 1,
+            "unit": "frames",
+            "signed_mean": 2.0,
+            "signed_median": 2,
+            "abs_mean": 2.0,
+            "abs_max": 2,
+            "tolerance_frames": 2
+          },
+          "ambiguous": []
+        },
+        "jitter": {
+          "sequences": 2,
+          "ambiguous_excluded": 0,
+          "abstentions": 0,
+          "damaged": 0,
+          "matrix": {
+            "shot": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "motion": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "no_event": {
+              "shot": 0,
+              "motion": 1,
+              "no_event": 1,
+              "unusable": 0
+            }
+          },
+          "sequence_accuracy": 0.5,
+          "per_class": {
+            "shot": {
+              "tp": 0,
+              "predicted": 0,
+              "actual": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null
+            },
+            "motion": {
+              "tp": 0,
+              "predicted": 1,
+              "actual": 0,
+              "precision": 0.0,
+              "recall": null,
+              "f1": null
+            },
+            "no_event": {
+              "tp": 1,
+              "predicted": 1,
+              "actual": 2,
+              "precision": 1.0,
+              "recall": 0.5,
+              "f1": 0.6667
+            }
+          },
+          "macro_f1": 0.6667,
+          "shot_claim": {
+            "positives": 0,
+            "motion": 0,
+            "negatives": 2,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "false_positive_rate": 0.0
+          },
+          "event_level": {
+            "matched_sequences": 0,
+            "false_negative_sequences": 0,
+            "extra_events": 1,
+            "positive_sequences": 0,
+            "precision": 0.0,
+            "recall": null
+          },
+          "timing": {
+            "matches": 0,
+            "unit": "frames",
+            "signed_mean": null,
+            "signed_median": null,
+            "abs_mean": null,
+            "abs_max": null,
+            "tolerance_frames": 2
+          },
+          "ambiguous": []
+        },
+        "short_burst": {
+          "sequences": 1,
+          "ambiguous_excluded": 0,
+          "abstentions": 0,
+          "damaged": 0,
+          "matrix": {
+            "shot": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "motion": {
+              "shot": 0,
+              "motion": 1,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "no_event": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            }
+          },
+          "sequence_accuracy": 1.0,
+          "per_class": {
+            "shot": {
+              "tp": 0,
+              "predicted": 0,
+              "actual": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null
+            },
+            "motion": {
+              "tp": 1,
+              "predicted": 1,
+              "actual": 1,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "no_event": {
+              "tp": 0,
+              "predicted": 0,
+              "actual": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null
+            }
+          },
+          "macro_f1": 1.0,
+          "shot_claim": {
+            "positives": 0,
+            "motion": 1,
+            "negatives": 1,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "false_positive_rate": 0.0
+          },
+          "event_level": {
+            "matched_sequences": 1,
+            "false_negative_sequences": 0,
+            "extra_events": 0,
+            "positive_sequences": 1,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "timing": {
+            "matches": 1,
+            "unit": "frames",
+            "signed_mean": -1.0,
+            "signed_median": -1,
+            "abs_mean": 1.0,
+            "abs_max": 1,
+            "tolerance_frames": 2
+          },
+          "ambiguous": []
+        },
+        "single_ball": {
+          "sequences": 1,
+          "ambiguous_excluded": 0,
+          "abstentions": 0,
+          "damaged": 0,
+          "matrix": {
+            "shot": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "motion": {
+              "shot": 0,
+              "motion": 1,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "no_event": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            }
+          },
+          "sequence_accuracy": 1.0,
+          "per_class": {
+            "shot": {
+              "tp": 0,
+              "predicted": 0,
+              "actual": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null
+            },
+            "motion": {
+              "tp": 1,
+              "predicted": 1,
+              "actual": 1,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "no_event": {
+              "tp": 0,
+              "predicted": 0,
+              "actual": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null
+            }
+          },
+          "macro_f1": 1.0,
+          "shot_claim": {
+            "positives": 0,
+            "motion": 1,
+            "negatives": 1,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "false_positive_rate": 0.0
+          },
+          "event_level": {
+            "matched_sequences": 1,
+            "false_negative_sequences": 0,
+            "extra_events": 0,
+            "positive_sequences": 1,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "timing": {
+            "matches": 1,
+            "unit": "frames",
+            "signed_mean": -1.0,
+            "signed_median": -1,
+            "abs_mean": 1.0,
+            "abs_max": 1,
+            "tolerance_frames": 2
+          },
+          "ambiguous": []
+        },
+        "stationary": {
+          "sequences": 1,
+          "ambiguous_excluded": 0,
+          "abstentions": 0,
+          "damaged": 0,
+          "matrix": {
+            "shot": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "motion": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "no_event": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 1,
+              "unusable": 0
+            }
+          },
+          "sequence_accuracy": 1.0,
+          "per_class": {
+            "shot": {
+              "tp": 0,
+              "predicted": 0,
+              "actual": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null
+            },
+            "motion": {
+              "tp": 0,
+              "predicted": 0,
+              "actual": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null
+            },
+            "no_event": {
+              "tp": 1,
+              "predicted": 1,
+              "actual": 1,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            }
+          },
+          "macro_f1": 1.0,
+          "shot_claim": {
+            "positives": 0,
+            "motion": 0,
+            "negatives": 1,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "false_positive_rate": 0.0
+          },
+          "event_level": {
+            "matched_sequences": 0,
+            "false_negative_sequences": 0,
+            "extra_events": 0,
+            "positive_sequences": 0,
+            "precision": null,
+            "recall": null
+          },
+          "timing": {
+            "matches": 0,
+            "unit": "frames",
+            "signed_mean": null,
+            "signed_median": null,
+            "abs_mean": null,
+            "abs_max": null,
+            "tolerance_frames": 2
+          },
+          "ambiguous": []
+        },
+        "tracking_artefact": {
+          "sequences": 1,
+          "ambiguous_excluded": 0,
+          "abstentions": 0,
+          "damaged": 0,
+          "matrix": {
+            "shot": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "motion": {
+              "shot": 0,
+              "motion": 0,
+              "no_event": 0,
+              "unusable": 0
+            },
+            "no_event": {
+              "shot": 0,
+              "motion": 1,
+              "no_event": 0,
+              "unusable": 0
+            }
+          },
+          "sequence_accuracy": 0.0,
+          "per_class": {
+            "shot": {
+              "tp": 0,
+              "predicted": 0,
+              "actual": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null
+            },
+            "motion": {
+              "tp": 0,
+              "predicted": 1,
+              "actual": 0,
+              "precision": 0.0,
+              "recall": null,
+              "f1": null
+            },
+            "no_event": {
+              "tp": 0,
+              "predicted": 0,
+              "actual": 1,
+              "precision": null,
+              "recall": 0.0,
+              "f1": null
+            }
+          },
+          "macro_f1": null,
+          "shot_claim": {
+            "positives": 0,
+            "motion": 0,
+            "negatives": 1,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "false_positive_rate": 0.0
+          },
+          "event_level": {
+            "matched_sequences": 0,
+            "false_negative_sequences": 0,
+            "extra_events": 1,
+            "positive_sequences": 0,
+            "precision": 0.0,
+            "recall": null
+          },
+          "timing": {
+            "matches": 0,
+            "unit": "frames",
+            "signed_mean": null,
+            "signed_median": null,
+            "abs_mean": null,
+            "abs_max": null,
+            "tolerance_frames": 2
+          },
+          "ambiguous": []
+        }
+      },
+      "sequences": [
+        {
+          "sequence_id": "syn-break",
+          "split": "dev",
+          "scenario": [
+            "break"
+          ],
+          "expected_label": "shot",
+          "expected": "shot",
+          "predicted": "shot",
+          "detector_status": "shot_likely",
+          "events": 1,
+          "event_statuses": [
+            "shot_likely"
+          ],
+          "frames": 12,
+          "frames_failed": 0,
+          "dropped_frames": 0,
+          "damaged": false,
+          "onset_frame": 4,
+          "onset_window": 3,
+          "matched": [
+            {
+              "event_id": 1,
+              "status": "shot_likely",
+              "start_frame": 3,
+              "error_frames": -1,
+              "confidence": 0.7477
+            }
+          ],
+          "extra_events": 0,
+          "tp": 1,
+          "fn": 0,
+          "shot_claim": true,
+          "abstained": false,
+          "timing_errors": [
+            -1
+          ],
+          "confidence": 0.7477,
+          "notes": "a settled rack, then every struck ball starts in one step at frame 4"
+        },
+        {
+          "sequence_id": "syn-break-cue-withdrawn",
+          "split": "holdout",
+          "scenario": [
+            "break",
+            "cue"
+          ],
+          "expected_label": "shot",
+          "expected": "shot",
+          "predicted": "shot",
+          "detector_status": "shot_likely",
+          "events": 1,
+          "event_statuses": [
+            "shot_likely"
+          ],
+          "frames": 12,
+          "frames_failed": 0,
+          "dropped_frames": 0,
+          "damaged": false,
+          "onset_frame": 4,
+          "onset_window": 3,
+          "matched": [
+            {
+              "event_id": 1,
+              "status": "shot_likely",
+              "start_frame": 3,
+              "error_frames": -1,
+              "confidence": 0.7881
+            }
+          ],
+          "extra_events": 0,
+          "tp": 1,
+          "fn": 0,
+          "shot_claim": true,
+          "abstained": false,
+          "timing_errors": [
+            -1
+          ],
+          "confidence": 0.7881,
+          "notes": "the break with the cue stick visible before the strike and gone after it"
+        },
+        {
+          "sequence_id": "syn-break-dropped-frame",
+          "split": "holdout",
+          "scenario": [
+            "break",
+            "dropped_frame"
+          ],
+          "expected_label": "shot",
+          "expected": "shot",
+          "predicted": "shot",
+          "detector_status": "shot_likely",
+          "events": 1,
+          "event_statuses": [
+            "shot_likely"
+          ],
+          "frames": 11,
+          "frames_failed": 0,
+          "dropped_frames": 1,
+          "damaged": false,
+          "onset_frame": 4,
+          "onset_window": 3,
+          "matched": [
+            {
+              "event_id": 1,
+              "status": "shot_likely",
+              "start_frame": 3,
+              "error_frames": -1,
+              "confidence": 0.7477
+            }
+          ],
+          "extra_events": 0,
+          "tp": 1,
+          "fn": 0,
+          "shot_claim": true,
+          "abstained": false,
+          "timing_errors": [
+            -1
+          ],
+          "confidence": 0.7477,
+          "notes": "the same break with one frame missing in the middle"
+        },
+        {
+          "sequence_id": "syn-break-failed-frames",
+          "split": "holdout",
+          "scenario": [
+            "break",
+            "damaged"
+          ],
+          "expected_label": "shot",
+          "expected": "shot",
+          "predicted": "motion",
+          "detector_status": "motion_possible",
+          "events": 1,
+          "event_statuses": [
+            "shot_likely"
+          ],
+          "frames": 20,
+          "frames_failed": 11,
+          "dropped_frames": 0,
+          "damaged": true,
+          "onset_frame": 4,
+          "onset_window": 3,
+          "matched": [
+            {
+              "event_id": 1,
+              "status": "shot_likely",
+              "start_frame": 3,
+              "error_frames": -1,
+              "confidence": 0.7477
+            }
+          ],
+          "extra_events": 0,
+          "tp": 1,
+          "fn": 0,
+          "shot_claim": false,
+          "abstained": false,
+          "timing_errors": [
+            -1
+          ],
+          "confidence": 0.7477,
+          "notes": "the break followed by 11 frames whose tracking failed; the scene still contains a strike"
+        },
+        {
+          "sequence_id": "syn-break-large-gap",
+          "split": "holdout",
+          "scenario": [
+            "break",
+            "damaged"
+          ],
+          "expected_label": "shot",
+          "expected": "shot",
+          "predicted": "motion",
+          "detector_status": "motion_possible",
+          "events": 1,
+          "event_statuses": [
+            "motion_possible"
+          ],
+          "frames": 6,
+          "frames_failed": 0,
+          "dropped_frames": 6,
+          "damaged": false,
+          "onset_frame": 4,
+          "onset_window": 3,
+          "matched": [],
+          "extra_events": 0,
+          "tp": 0,
+          "fn": 1,
+          "shot_claim": false,
+          "abstained": false,
+          "timing_errors": [],
+          "confidence": 0.5501,
+          "notes": "the break with a gap larger than the detector's max_step; a damaged window"
+        },
+        {
+          "sequence_id": "syn-camera-jitter",
+          "split": "dev",
+          "scenario": [
+            "jitter",
+            "global_motion"
+          ],
+          "expected_label": "no_event",
+          "expected": "no_event",
+          "predicted": "motion",
+          "detector_status": "motion_possible",
+          "events": 1,
+          "event_statuses": [
+            "motion_possible"
+          ],
+          "frames": 8,
+          "frames_failed": 0,
+          "dropped_frames": 0,
+          "damaged": false,
+          "onset_frame": null,
+          "onset_window": 2,
+          "matched": [],
+          "extra_events": 1,
+          "tp": 0,
+          "fn": 0,
+          "shot_claim": false,
+          "abstained": false,
+          "timing_errors": [],
+          "confidence": 0.6811,
+          "notes": "the whole scene shifts together by 10 px; no ball moves relative to it"
+        },
+        {
+          "sequence_id": "syn-camera-pan",
+          "split": "dev",
+          "scenario": [
+            "global_motion"
+          ],
+          "expected_label": "no_event",
+          "expected": "no_event",
+          "predicted": "motion",
+          "detector_status": "motion_possible",
+          "events": 1,
+          "event_statuses": [
+            "motion_possible"
+          ],
+          "frames": 10,
+          "frames_failed": 0,
+          "dropped_frames": 0,
+          "damaged": false,
+          "onset_frame": null,
+          "onset_window": 2,
+          "matched": [],
+          "extra_events": 1,
+          "tp": 0,
+          "fn": 0,
+          "shot_claim": false,
+          "abstained": false,
+          "timing_errors": [],
+          "confidence": 0.3824,
+          "notes": "a steady 8 px/frame pan of the whole scene"
+        },
+        {
+          "sequence_id": "syn-gradual",
+          "split": "dev",
+          "scenario": [
+            "gradual"
+          ],
+          "expected_label": "motion",
+          "expected": "motion",
+          "predicted": "motion",
+          "detector_status": "motion_possible",
+          "events": 1,
+          "event_statuses": [
+            "motion_possible"
+          ],
+          "frames": 16,
+          "frames_failed": 0,
+          "dropped_frames": 0,
+          "damaged": false,
+          "onset_frame": 3,
+          "onset_window": 3,
+          "matched": [
+            {
+              "event_id": 1,
+              "status": "motion_possible",
+              "start_frame": 5,
+              "error_frames": 2,
+              "confidence": 0.6429
+            }
+          ],
+          "extra_events": 0,
+          "tp": 1,
+          "fn": 0,
+          "shot_claim": false,
+          "abstained": false,
+          "timing_errors": [
+            2
+          ],
+          "confidence": 0.6429,
+          "notes": "a ball accelerates slowly from frame 3; motion without a strike"
+        },
+        {
+          "sequence_id": "syn-id-swap",
+          "split": "dev",
+          "scenario": [
+            "tracking_artefact"
+          ],
+          "expected_label": "no_event",
+          "expected": "no_event",
+          "predicted": "motion",
+          "detector_status": "motion_possible",
+          "events": 1,
+          "event_statuses": [
+            "motion_possible"
+          ],
+          "frames": 8,
+          "frames_failed": 0,
+          "dropped_frames": 0,
+          "damaged": false,
+          "onset_frame": null,
+          "onset_window": 2,
+          "matched": [],
+          "extra_events": 1,
+          "tp": 0,
+          "fn": 0,
+          "shot_claim": false,
+          "abstained": false,
+          "timing_errors": [],
+          "confidence": 0.7619,
+          "notes": "two track ids are exchanged at frame 3; the balls themselves do not move"
+        },
+        {
+          "sequence_id": "syn-jitter-2px",
+          "split": "dev",
+          "scenario": [
+            "jitter"
+          ],
+          "expected_label": "no_event",
+          "expected": "no_event",
+          "predicted": "no_event",
+          "detector_status": "no_event",
+          "events": 0,
+          "event_statuses": [],
+          "frames": 8,
+          "frames_failed": 0,
+          "dropped_frames": 0,
+          "damaged": false,
+          "onset_frame": null,
+          "onset_window": 2,
+          "matched": [],
+          "extra_events": 0,
+          "tp": 0,
+          "fn": 0,
+          "shot_claim": false,
+          "abstained": false,
+          "timing_errors": [],
+          "confidence": null,
+          "notes": "every ball is nudged by up to 2 px, below one ball radius"
+        },
+        {
+          "sequence_id": "syn-one-step-burst",
+          "split": "dev",
+          "scenario": [
+            "short_burst"
+          ],
+          "expected_label": "motion",
+          "expected": "motion",
+          "predicted": "motion",
+          "detector_status": "motion_possible",
+          "events": 1,
+          "event_statuses": [
+            "motion_possible"
+          ],
+          "frames": 8,
+          "frames_failed": 0,
+          "dropped_frames": 0,
+          "damaged": false,
+          "onset_frame": 4,
+          "onset_window": 3,
+          "matched": [
+            {
+              "event_id": 1,
+              "status": "motion_possible",
+              "start_frame": 3,
+              "error_frames": -1,
+              "confidence": 0.6343
+            }
+          ],
+          "extra_events": 0,
+          "tp": 1,
+          "fn": 0,
+          "shot_claim": false,
+          "abstained": false,
+          "timing_errors": [
+            -1
+          ],
+          "confidence": 0.6343,
+          "notes": "one ball jumps once at frame 4 and then stops"
+        },
+        {
+          "sequence_id": "syn-single-ball",
+          "split": "dev",
+          "scenario": [
+            "single_ball"
+          ],
+          "expected_label": "motion",
+          "expected": "motion",
+          "predicted": "motion",
+          "detector_status": "motion_possible",
+          "events": 1,
+          "event_statuses": [
+            "motion_possible"
+          ],
+          "frames": 10,
+          "frames_failed": 0,
+          "dropped_frames": 0,
+          "damaged": false,
+          "onset_frame": 3,
+          "onset_window": 3,
+          "matched": [
+            {
+              "event_id": 1,
+              "status": "motion_possible",
+              "start_frame": 2,
+              "error_frames": -1,
+              "confidence": 0.4246
+            }
+          ],
+          "extra_events": 0,
+          "tp": 1,
+          "fn": 0,
+          "shot_claim": false,
+          "abstained": false,
+          "timing_errors": [
+            -1
+          ],
+          "confidence": 0.4246,
+          "notes": "one ball starts rolling at frame 3"
+        },
+        {
+          "sequence_id": "syn-stationary",
+          "split": "dev",
+          "scenario": [
+            "stationary"
+          ],
+          "expected_label": "no_event",
+          "expected": "no_event",
+          "predicted": "no_event",
+          "detector_status": "no_event",
+          "events": 0,
+          "event_statuses": [],
+          "frames": 8,
+          "frames_failed": 0,
+          "dropped_frames": 0,
+          "damaged": false,
+          "onset_frame": null,
+          "onset_window": 2,
+          "matched": [],
+          "extra_events": 0,
+          "tp": 0,
+          "fn": 0,
+          "shot_claim": false,
+          "abstained": false,
+          "timing_errors": [],
+          "confidence": null,
+          "notes": "nothing moves in the generated frames"
+        }
+      ],
+      "privacy": {
+        "frames_read_for_evaluation": 0,
+        "note": "evaluation reads payloads and detections only; no image is opened"
+      },
+      "entry_name": "synthetic_scenes_v1"
+    }
+  ]
+}

@@ -1,0 +1,177 @@
+{
+  "format": "shot-event-labels",
+  "version": 1,
+  "corpus": {
+    "name": "synthetic_scenes_v1",
+    "fingerprint": "bada8d39cb9591806d1aba02621842c91912bdca9c68d84734f710eb8cbd47d3",
+    "provenance": "synthetic"
+  },
+  "labelling": {
+    "labeller": "construction (tests/shot_scene.py)",
+    "method": "labels are read off the generator: the scene builders state which frame motion starts on and whether the scene contains a strike; the detector is not consulted",
+    "guideline": "see tools/label_corpus.py",
+    "started_at": null
+  },
+  "counts": {
+    "labelled": 13,
+    "unlabelled": 0
+  },
+  "labels": [
+    {
+      "sequence_id": "syn-stationary",
+      "split": "dev",
+      "status": "no_event",
+      "onset_frame": null,
+      "onset_tolerance": null,
+      "end_frame": null,
+      "certainty": "certain",
+      "notes": "nothing moves in the generated frames",
+      "labeller": "construction (tests/shot_scene.py)",
+      "labelled_at": "2026-12-25T00:00:00+00:00"
+    },
+    {
+      "sequence_id": "syn-jitter-2px",
+      "split": "dev",
+      "status": "no_event",
+      "onset_frame": null,
+      "onset_tolerance": null,
+      "end_frame": null,
+      "certainty": "certain",
+      "notes": "every ball is nudged by up to 2 px, below one ball radius",
+      "labeller": "construction (tests/shot_scene.py)",
+      "labelled_at": "2026-12-25T00:00:00+00:00"
+    },
+    {
+      "sequence_id": "syn-camera-jitter",
+      "split": "dev",
+      "status": "no_event",
+      "onset_frame": null,
+      "onset_tolerance": null,
+      "end_frame": null,
+      "certainty": "certain",
+      "notes": "the whole scene shifts together by 10 px; no ball moves relative to it",
+      "labeller": "construction (tests/shot_scene.py)",
+      "labelled_at": "2026-12-25T00:00:00+00:00"
+    },
+    {
+      "sequence_id": "syn-camera-pan",
+      "split": "dev",
+      "status": "no_event",
+      "onset_frame": null,
+      "onset_tolerance": null,
+      "end_frame": null,
+      "certainty": "certain",
+      "notes": "a steady 8 px/frame pan of the whole scene",
+      "labeller": "construction (tests/shot_scene.py)",
+      "labelled_at": "2026-12-25T00:00:00+00:00"
+    },
+    {
+      "sequence_id": "syn-id-swap",
+      "split": "dev",
+      "status": "no_event",
+      "onset_frame": null,
+      "onset_tolerance": null,
+      "end_frame": null,
+      "certainty": "certain",
+      "notes": "two track ids are exchanged at frame 3; the balls themselves do not move",
+      "labeller": "construction (tests/shot_scene.py)",
+      "labelled_at": "2026-12-25T00:00:00+00:00"
+    },
+    {
+      "sequence_id": "syn-gradual",
+      "split": "dev",
+      "status": "motion",
+      "onset_frame": 3,
+      "onset_tolerance": 1,
+      "end_frame": null,
+      "certainty": "certain",
+      "notes": "a ball accelerates slowly from frame 3; motion without a strike",
+      "labeller": "construction (tests/shot_scene.py)",
+      "labelled_at": "2026-12-25T00:00:00+00:00"
+    },
+    {
+      "sequence_id": "syn-single-ball",
+      "split": "dev",
+      "status": "motion",
+      "onset_frame": 3,
+      "onset_tolerance": 1,
+      "end_frame": null,
+      "certainty": "certain",
+      "notes": "one ball starts rolling at frame 3",
+      "labeller": "construction (tests/shot_scene.py)",
+      "labelled_at": "2026-12-25T00:00:00+00:00"
+    },
+    {
+      "sequence_id": "syn-one-step-burst",
+      "split": "dev",
+      "status": "motion",
+      "onset_frame": 4,
+      "onset_tolerance": 1,
+      "end_frame": null,
+      "certainty": "certain",
+      "notes": "one ball jumps once at frame 4 and then stops",
+      "labeller": "construction (tests/shot_scene.py)",
+      "labelled_at": "2026-12-25T00:00:00+00:00"
+    },
+    {
+      "sequence_id": "syn-break",
+      "split": "dev",
+      "status": "shot",
+      "onset_frame": 4,
+      "onset_tolerance": 1,
+      "end_frame": null,
+      "certainty": "certain",
+      "notes": "a settled rack, then every struck ball starts in one step at frame 4",
+      "labeller": "construction (tests/shot_scene.py)",
+      "labelled_at": "2026-12-25T00:00:00+00:00"
+    },
+    {
+      "sequence_id": "syn-break-dropped-frame",
+      "split": "holdout",
+      "status": "shot",
+      "onset_frame": 4,
+      "onset_tolerance": 1,
+      "end_frame": null,
+      "certainty": "certain",
+      "notes": "the same break with one frame missing in the middle",
+      "labeller": "construction (tests/shot_scene.py)",
+      "labelled_at": "2026-12-25T00:00:00+00:00"
+    },
+    {
+      "sequence_id": "syn-break-cue-withdrawn",
+      "split": "holdout",
+      "status": "shot",
+      "onset_frame": 4,
+      "onset_tolerance": 1,
+      "end_frame": null,
+      "certainty": "certain",
+      "notes": "the break with the cue stick visible before the strike and gone after it",
+      "labeller": "construction (tests/shot_scene.py)",
+      "labelled_at": "2026-12-25T00:00:00+00:00"
+    },
+    {
+      "sequence_id": "syn-break-failed-frames",
+      "split": "holdout",
+      "status": "shot",
+      "onset_frame": 4,
+      "onset_tolerance": 1,
+      "end_frame": null,
+      "certainty": "certain",
+      "notes": "the break followed by 11 frames whose tracking failed; the scene still contains a strike",
+      "labeller": "construction (tests/shot_scene.py)",
+      "labelled_at": "2026-12-25T00:00:00+00:00"
+    },
+    {
+      "sequence_id": "syn-break-large-gap",
+      "split": "holdout",
+      "status": "shot",
+      "onset_frame": 4,
+      "onset_tolerance": 1,
+      "end_frame": null,
+      "certainty": "certain",
+      "notes": "the break with a gap larger than the detector's max_step; a damaged window",
+      "labeller": "construction (tests/shot_scene.py)",
+      "labelled_at": "2026-12-25T00:00:00+00:00"
+    }
+  ]
+}

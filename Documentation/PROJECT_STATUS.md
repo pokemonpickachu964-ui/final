@@ -6,7 +6,7 @@ Audit of the existing repository, with only executed results recorded.
 - **Audit date:** 2026-12-25
 - **Working tree:** clean before the audit; the only change made by the audit is this file
 - **Detector status:** frozen at `d3d254f` — this audit did not touch it
-- **Latest phase:** §13 (Phase 9 — shot events and session log); §11 lists the next steps
+- **Latest phase:** §14 (Phase 10 — shot-event validation on real captures); §11 lists the next steps
 - **Detailed detector/dataset evidence:** `Documentation/PROJECT_SUMMARY.md` (single source of truth)
 
 Environment used for every command below:
@@ -534,7 +534,7 @@ exposes) be meaningful. Ordered next steps and their prerequisites are listed in
 
 ---
 
-## 11. Ordered next steps (open, unchanged by Phases 8 and 9)
+## 11. Ordered next steps (open, unchanged by Phases 8–10)
 
 | # | Step | Why | Prerequisite |
 |---|---|---|---|
@@ -840,3 +840,168 @@ the existing capture path, label the breaks (and the non-breaks), and re-measure
 on that footage before any threshold is tuned further. Only after that does a prediction or physics
 layer have anything honest to stand on. Still excluded: memory reading, injection, hooks, gameplay
 input.
+
+## 14. Phase 10 — shot-event validation on real captures (measurement only)
+
+Goal: measure the Phase 9 detector against real captures before touching it. **No detector
+threshold, rule, weight or default was changed.** The phase delivers the tooling to collect,
+label, replay and evaluate captures, runs it on the real frames already in this repository, and
+states what is still missing.
+
+Excluded, as in every phase: shot prediction, physics, target suggestion, gameplay input, memory
+reading, injection, hooks.
+
+### 14.1 What was built
+
+| File | Lines | Role |
+|---|---|---|
+| `tools/capture_corpus.py` | 855 | Corpus builder: sequence grouping, hashes, splits, portable root, opt-in raw copy + clean, verify |
+| `tools/label_corpus.py` | 450 | Label format, validator (refuses detector vocabulary), summary, contact-sheet aid |
+| `tools/replay_events.py` | 397 | Frames → payloads → detections through the existing pipeline; `redetect` from payloads |
+| `tools/evaluate_events.py` | 689 | Confusion matrix, precision/recall/FPR, event matching, timing error, grouping, suite + markdown |
+| `tools/eval_fixtures.py` | 249 | Synthetic payload-only corpus with construction-derived labels |
+| `tests/corpus_fixture.py` | 203 | Shared builders: tiny corpora, label files, hand-made replay directories |
+| `tests/test_capture_corpus.py` | 383 | 30 tests |
+| `tests/test_label_corpus.py` | 279 | 25 tests |
+| `tests/test_evaluate_events.py` | 460 | 25 tests |
+| `Documentation/Phase10/spec_real.json` | — | The ten real windows: clip, frame range, split, scenario tags |
+| `Documentation/Phase10/real/` | 1.0 MB | `corpus.json`, `labels.json`, `run/` (payloads + detections), JSON only |
+| `Documentation/Phase10/synthetic/` | 636 KB | Same shape, payload-only fixtures |
+| `Documentation/Phase10/suite.json` | — | The two entries, kept apart on purpose |
+| `Documentation/Phase10/evaluation_report.md` | 12 KB | Generated report (every number in §14.5 comes from it) |
+| `Documentation/Phase10/metrics.json` | 84 KB | The same numbers, machine-readable |
+
+Nothing in `tools/shot_events.py`, `tools/session_log.py`, the C# or the overlay changed.
+
+### 14.2 Data and splits
+
+Real (`provenance: real`): ten ten-frame windows (100 frames) cut from the CC BY 4.0 Roboflow
+"8-ball detector" export already in the repository, across three source videos (gameplay highlight
+reel, table-skin carousel screen recording, edited break video). Consecutive file numbers are
+consecutive captured frames. Split: **dev** = `A-aim-0466`, `A-aim-0600`, `A-cut-0505`,
+`B-carousel-0004`, `C-aim-0018`; **holdout** = `A-play-0520`, `A-cut-0496`, `B-carousel-0120`,
+`C-cut-0030`, `C-aim-0040`. Scenario tags: `gameplay`, `menu`, `aiming`, `transition`, `skin`,
+`hud_overlap`. The export records no fps and no sampling stride, so the replay derives no
+timestamps and reports timing in frames.
+
+Synthetic (`provenance: synthetic`): 13 payload-only scenes from `tests/shot_scene.py`, dev 9 /
+holdout 4.
+
+### 14.3 Labels
+
+Bound to the corpus by name and fingerprint; one entry per sequence; status, `onset_frame`
+(first frame that shows the change), `onset_tolerance`, certainty, labeller, timestamp, method and
+note. The validator rejects `kind`, `event_id`, `confidence`, `prediction`, `events` and other
+detector words, rejects a `shot`/`motion` label without an onset, an onset outside the sequence, a
+quiet label carrying an onset, an unknown certainty, a missing note on a `shot`/`ambiguous` label,
+a split disagreement and a stale fingerprint.
+
+Real labels: 9 `no_event`, 1 `ambiguous` (`C-aim-0040`, a zoom cannot be separated from ball motion).
+Method: contact sheet per window at 0.28 scale, cross-checked against the dataset's per-frame ball
+annotations where the scene did not cut; the detector was not consulted. One labeller, so no
+inter-labeller agreement.
+
+### 14.4 Commands executed here (all green)
+
+```bash
+python3 tools/capture_corpus.py build --spec Documentation/Phase10/spec_real.json \
+    --out Documentation/Phase10/real/corpus.json          # 10 sequences, 100 frames, root ../../..
+python3 tools/capture_corpus.py verify --corpus Documentation/Phase10/real/corpus.json
+                                                          # OK: 100 frames, 0 missing, 0 changed
+python3 tools/label_corpus.py validate … --labels …/labels.json    # OK: 0 problems, 0 warnings
+python3 tools/replay_events.py replay --corpus …/real/corpus.json --out …/real/run
+                                                          # 100 frames, 2m39s (132.4 s balls, 26.2 s cue)
+python3 tools/eval_fixtures.py --out Documentation/Phase10/synthetic   # 13 sequences, 137 frames
+python3 tools/replay_events.py replay --corpus …/synthetic/corpus.json --out …/synthetic/run
+                                                          # detection-only, 10.3 ms detector time
+python3 tools/evaluate_events.py --suite Documentation/Phase10/suite.json --json … --markdown …
+python3 -m unittest tests.test_capture_corpus             # 30 tests OK
+python3 -m unittest tests.test_label_corpus               # 25 tests OK
+python3 -m unittest tests.test_evaluate_events            # 25 tests OK
+python3 -m unittest discover -s tests -p 'test_*.py'      # 385 tests OK, 34.8 s
+cd overlay && python3 tools/check_static.py               # cs=87 … suites=23, OK
+```
+
+### 14.5 Results (from `Documentation/Phase10/evaluation_report.md`)
+
+Real captures, 10 sequences / 100 frames, 9 `no_event` + 1 `ambiguous` excluded:
+
+| Metric | Value |
+|---|---|
+| detector verdicts | 10 × `motion_possible`, 11 events (7 `single_ball`, 4 `short_burst`), confidence 0.233–0.588 |
+| `shot_likely` claims | **0** (FPR 0.000) |
+| shot precision / recall | n/a / **not measurable** (no labelled positive) |
+| sequence accuracy | **0.000** (9/9 quiet windows reported as `motion`) |
+| event precision | 0.000 (9 extra events, none matched) |
+| tracking failures | 8 of 100 frames |
+
+Synthetic fixtures, 13 sequences / 137 frames, dev 9 / holdout 4:
+
+| Metric | Value |
+|---|---|
+| sequence matrix | shot 3→shot, 2→motion; motion 3→motion; no_event 2→no_event, 3→motion |
+| accuracy / macro F1 | 0.615 / 0.622 |
+| shot claim | tp 3, fp 0, fn 2 → precision 1.000, recall 0.600, FPR 0.000 |
+| event level | 7/8 positives matched, 3 extra events, precision 0.700, recall 0.875 |
+| timing (frames) | 7 matches, signed mean −0.57, abs mean 1.14, abs max 2 |
+| per split | dev accuracy 0.667 recall 1.000; holdout accuracy 0.500 recall 0.500 |
+
+Both synthetic misses are the deliberately damaged windows (11 failed frames; a gap wider than
+`max_step`). The −1 frame bias is the documented convention difference (label = first changed frame,
+detector = the step in which the change was seen), not a hidden offset.
+
+What the real half means: on this footage the detector never claims a shot — the safety-critical
+behaviour holds across skins, HUD overlays, JPEG compression and hard cuts — but it reports possible
+motion on every window, because the exported sampling moves the balls by tens of pixels per step
+(`peak_global_radii` up to 7.3 ball radii) so the relative motion never falls back to idle.
+Sequence accuracy is 0 % and is reported as such; it is not a hidden threshold change away from
+being hidden.
+
+### 14.6 Privacy and storage
+
+* No pixel was added to the repository: the real frames were already there, recorded as paths and
+  SHA-256; `verify` proves they are unchanged. The evaluation opens no image.
+* `copy-raw --dest` is the only image-writing path, opt-in, with a manifest;
+  `clean --raw-dir --yes` deletes exactly the manifest's files and refuses a directory without one.
+* Committed artefacts are JSON (corpora, labels, payloads, detections, metrics, report): ids,
+  paths, hashes, positions, evidence — no screenshots, no video, no frame copies.
+* A future capture is ingested with `build --from-capture DIR` (optionally with `capture.json`
+  holding `fps`, `started_at`, `region`, licence, description); the operator's directory stays the
+  only storage.
+
+### 14.7 Coverage, gaps and what unblocks the next step
+
+Represented: gameplay HUD, three skins, hard cuts, skin-rotation transitions, JPEG compression,
+cue stick visible while aiming, an intact rack and a spread rack.
+
+Not represented, therefore not tested: stroke motion blur, white-ball clusters, streaming/console
+compression, a real 1080p capture grid, any unedited continuous recording.
+
+Needed to unblock real validation (blocked on data, not code):
+
+1. a continuous, unedited screen recording, ≥ 3 minutes, constant table skin;
+2. capture rate and resolution stated (or `capture.json` written by the capture path);
+3. ≥ 3 breaks and ≥ 5 ordinary shots, cue stick visible while aiming;
+4. ideally a second recording (different resolution/skin) reserved as holdout;
+5. permission to keep it, or delete the frames after the replay — labels plus payloads are enough
+   to re-run the evaluation.
+
+Only after such a run does tuning on the dev split become meaningful; this phase deliberately did
+none.
+
+### 14.8 Not verified
+
+* No .NET SDK in this environment: the C# is untouched by this phase and remains statically checked
+  only. `dotnet build .\overlay\OverlayAssistant.sln -c Release` and
+  `dotnet run --project .\overlay\tests\Overlay.Core.Tests\Overlay.Core.Tests.csproj -c Release`
+  (23 suites) are still **not executed**.
+* Real-capture behaviour of the *application* (live capture at 30 fps, DPI projection, overlay)
+  remains unobserved; the replay reproduces the pipeline, not the window.
+
+### 14.9 Recommended next phase
+
+Phase 11: **record the missing capture and re-measure.** Use `--from-capture` on an unedited
+recording as described in §14.7, label it with `label_corpus.py`, evaluate with the same suite, and
+only then tune — on the dev split, with the holdout untouched until the end. Any rule change must
+come with a before/after table from that split. Still excluded: prediction, physics, gameplay
+input, memory reading, injection, hooks.

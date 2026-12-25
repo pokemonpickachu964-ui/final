@@ -1,0 +1,101 @@
+{
+  "name": "real_captures_v1",
+  "provenance": "real",
+  "root": ".",
+  "notes": "Real 8 Ball Pool frames already in this repository (Roboflow '8-ball detector' export, CC BY 4.0). No new capture was recorded for this phase; nothing was copied, cropped or re-encoded. Frame numbers are the source video's frame indices, so a range of consecutive numbers is a run of consecutive captured frames.",
+  "source": {
+    "kind": "existing_files",
+    "root": ".",
+    "described_as": "Roboflow '8-ball detector' export (README.dataset.txt / README.roboflow.txt)",
+    "license": "CC BY 4.0",
+    "clips": {
+      "8-ball-pool-miniclip-game-playing-tactics-_mp4": "edited highlight video: gameplay with cuts and table-skin changes between shots",
+      "Screen-Recording-2024-07-07-at-2_13_48-AM_mov": "screen recording of the game's table-skin preview animation",
+      "THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4": "edited break video with hard cuts"
+    },
+    "note": "sampling stride and fps of the export are not recorded anywhere; the replay treats consecutive frame numbers as consecutive capture ticks and reports timing in frames"
+  },
+  "pattern": "^(?P<clip>.+?)-(?P<frame>\\d+)_jpg\\.rf\\.[0-9a-f]+\\.jpg$",
+  "sequences": [
+    {
+      "id": "A-aim-0466",
+      "clip": "miniclip",
+      "range": [466, 475],
+      "split": "dev",
+      "scenario": ["gameplay", "aiming", "hud_overlap"],
+      "notes": "teal skin, steady camera, cue stick visible"
+    },
+    {
+      "id": "A-aim-0600",
+      "clip": "miniclip",
+      "range": [600, 609],
+      "split": "dev",
+      "scenario": ["gameplay", "aiming", "hud_overlap"],
+      "notes": "teal skin, balls spread, cue stick visible"
+    },
+    {
+      "id": "A-cut-0505",
+      "clip": "miniclip",
+      "range": [505, 514],
+      "split": "dev",
+      "scenario": ["gameplay", "transition", "hud_overlap"],
+      "notes": "skin transition inside the window"
+    },
+    {
+      "id": "B-carousel-0004",
+      "clip": "Screen-Recording",
+      "range": [4, 13],
+      "split": "dev",
+      "scenario": ["menu", "transition"],
+      "notes": "table-skin carousel: the whole table rotates and re-skins between frames"
+    },
+    {
+      "id": "C-aim-0018",
+      "clip": "THE-WORST",
+      "range": [18, 27],
+      "split": "dev",
+      "scenario": ["gameplay", "aiming", "skin"],
+      "notes": "orange wooden skin, aiming"
+    },
+    {
+      "id": "A-play-0520",
+      "clip": "miniclip",
+      "range": [520, 529],
+      "split": "holdout",
+      "scenario": ["gameplay", "aiming", "hud_overlap"],
+      "notes": "holdout window from the same clip, different time range"
+    },
+    {
+      "id": "A-cut-0496",
+      "clip": "miniclip",
+      "range": [496, 505],
+      "split": "holdout",
+      "scenario": ["gameplay", "transition", "hud_overlap"],
+      "notes": "holdout transition window"
+    },
+    {
+      "id": "B-carousel-0120",
+      "clip": "Screen-Recording",
+      "range": [120, 129],
+      "split": "holdout",
+      "scenario": ["menu", "transition"],
+      "notes": "holdout carousel window"
+    },
+    {
+      "id": "C-cut-0030",
+      "clip": "THE-WORST",
+      "range": [30, 39],
+      "split": "holdout",
+      "scenario": ["gameplay", "transition", "skin"],
+      "notes": "holdout window with cuts inside"
+    },
+    {
+      "id": "C-aim-0040",
+      "clip": "THE-WORST",
+      "range": [40, 49],
+      "split": "holdout",
+      "scenario": ["gameplay", "aiming", "skin"],
+      "notes": "holdout aiming window on the orange skin"
+    }
+  ]
+}

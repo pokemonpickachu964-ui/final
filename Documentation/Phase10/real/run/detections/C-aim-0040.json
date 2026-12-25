@@ -1,0 +1,248 @@
+{
+  "status": "motion_possible",
+  "found": false,
+  "uncertain": true,
+  "events": [
+    {
+      "event_id": 1,
+      "status": "motion_possible",
+      "kind": "short_burst",
+      "confidence": 0.4748,
+      "started_at": "",
+      "ended_at": "",
+      "start_frame": 0,
+      "end_frame": 1,
+      "steps": 1,
+      "tracks": [
+        {
+          "track_id": 15,
+          "colour_family": "white",
+          "from": [
+            372.6,
+            619.8
+          ],
+          "to": [
+            341.0,
+            619.0
+          ],
+          "displacement_px": 31.61,
+          "displacement_radii": 2.6146,
+          "relative_radii": 3.8396
+        },
+        {
+          "track_id": 6,
+          "colour_family": "black",
+          "from": [
+            774.6,
+            271.8
+          ],
+          "to": [
+            806.0,
+            311.0
+          ],
+          "displacement_px": 50.23,
+          "displacement_radii": 4.1543,
+          "relative_radii": 2.3842
+        },
+        {
+          "track_id": 2,
+          "colour_family": "white",
+          "from": [
+            827.4,
+            244.2
+          ],
+          "to": [
+            826.0,
+            260.0
+          ],
+          "displacement_px": 15.86,
+          "displacement_radii": 1.312,
+          "relative_radii": 0.9971
+        },
+        {
+          "track_id": 10,
+          "colour_family": "black",
+          "from": [
+            805.8,
+            121.8
+          ],
+          "to": [
+            827.0,
+            146.0
+          ],
+          "displacement_px": 32.17,
+          "displacement_radii": 2.6611,
+          "relative_radii": 0.9971
+        }
+      ],
+      "cue": {
+        "stick_before": false,
+        "stick_after": true,
+        "stick_confidence": 0.0,
+        "orientation_deg": null,
+        "tip": null,
+        "cue_ball": [
+          827.4,
+          244.2,
+          12.52
+        ],
+        "association": "none",
+        "cue_status": "cue_detected",
+        "score": 0.7,
+        "cue_status_after": "cue_detected"
+      },
+      "evidence": {
+        "kind": "short_burst",
+        "peak_speed_radii": 1.0273,
+        "peak_suddenness": 29.3503,
+        "peak_global_radii": 1.8458,
+        "moving_balls_max": 4,
+        "moved_tracks": 4,
+        "max_displacement_radii": 3.8396,
+        "dropped_frames": 0
+      },
+      "reasons": [
+        "processing_error",
+        "short_burst"
+      ],
+      "ended_by_failure": true,
+      "complete": false
+    },
+    {
+      "event_id": 2,
+      "status": "motion_possible",
+      "kind": "short_burst",
+      "confidence": 0.233,
+      "started_at": "",
+      "ended_at": "",
+      "start_frame": 6,
+      "end_frame": 8,
+      "steps": 2,
+      "tracks": [
+        {
+          "track_id": 37,
+          "colour_family": "brown",
+          "from": [
+            354.6,
+            111.0
+          ],
+          "to": [
+            372.6,
+            123.0
+          ],
+          "displacement_px": 21.63,
+          "displacement_radii": 1.7238,
+          "relative_radii": 1.3284
+        },
+        {
+          "track_id": 52,
+          "colour_family": "black",
+          "from": [
+            1005.0,
+            268.2
+          ],
+          "to": [
+            1051.8,
+            263.4
+          ],
+          "displacement_px": 47.05,
+          "displacement_radii": 3.7486,
+          "relative_radii": 1.3284
+        }
+      ],
+      "cue": {
+        "stick_before": true,
+        "stick_after": true,
+        "stick_confidence": 0.6971,
+        "orientation_deg": 155.19,
+        "tip": [
+          899.75,
+          198.62
+        ],
+        "cue_ball": [
+          442.2,
+          390.6,
+          12.88
+        ],
+        "association": "none",
+        "cue_status": "ambiguous",
+        "score": 0.85,
+        "cue_status_after": "ambiguous"
+      },
+      "evidence": {
+        "kind": "short_burst",
+        "peak_speed_radii": 1.1778,
+        "peak_suddenness": 1.1466,
+        "peak_global_radii": 2.5976,
+        "moving_balls_max": 2,
+        "moved_tracks": 2,
+        "max_displacement_radii": 1.3284,
+        "dropped_frames": 0
+      },
+      "reasons": [
+        "short_burst",
+        "weak_onset"
+      ],
+      "ended_by_failure": false,
+      "complete": true
+    }
+  ],
+  "counts": {
+    "events": 2,
+    "shots": 0,
+    "frames_received": 10,
+    "frames_used": 7,
+    "frames_failed": 3,
+    "steps_measured": 4,
+    "steps_skipped": 1,
+    "dropped_frames": 0
+  },
+  "started_at": "",
+  "config": {
+    "min_frames": 4,
+    "min_common_tracks": 2,
+    "history_steps": 16,
+    "smoothing_alpha": 0.5,
+    "baseline_frames": 3,
+    "onset_steps": 2,
+    "max_onset_steps": 3,
+    "hold_frames": 3,
+    "min_ball_motion_radii": 0.75,
+    "min_moving_balls": 2,
+    "idle_motion_radii": 0.35,
+    "suddenness_ratio": 2.5,
+    "jitter_global_radii": 0.75,
+    "jitter_relative_radii": 0.35,
+    "max_step": 3,
+    "max_consecutive_failures": 2,
+    "max_failure_fraction": 0.5,
+    "gap_confidence_penalty": 0.85,
+    "min_shot_confidence": 0.55,
+    "ambiguous_confidence_floor": 0.3,
+    "max_confidence": 0.95,
+    "weight_motion": 0.34,
+    "weight_suddenness": 0.3,
+    "weight_count": 0.2,
+    "weight_cue": 0.16,
+    "max_tracks_in_event": 16
+  },
+  "diagnostics": {
+    "failure_frames": 3,
+    "last_failure_status": "processing_error",
+    "consecutive_failures": 3,
+    "steps_skipped_too_few_common_tracks": 1,
+    "cue_used": true,
+    "reasons": [
+      "processing_error",
+      "short_burst",
+      "weak_onset"
+    ],
+    "last_frame_index": 9
+  },
+  "error": null,
+  "replay": {
+    "frames": 10,
+    "elapsed_ms": 1.27,
+    "config_source": "replay:defaults"
+  }
+}

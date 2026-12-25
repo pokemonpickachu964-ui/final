@@ -1,0 +1,21 @@
+{
+  "name": "phase10",
+  "notes": "One entry per corpus, never pooled: real captures and synthetic fixtures are different populations and only the synthetic scenes contain construction-derived positives. Paths are relative to the repository root; run from there.",
+  "tolerance_frames": 2,
+  "entries": [
+    {
+      "name": "real_captures_v1",
+      "provenance": "real",
+      "corpus": "Documentation/Phase10/real/corpus.json",
+      "labels": "Documentation/Phase10/real/labels.json",
+      "run": "Documentation/Phase10/real/run"
+    },
+    {
+      "name": "synthetic_scenes_v1",
+      "provenance": "synthetic",
+      "corpus": "Documentation/Phase10/synthetic/corpus.json",
+      "labels": "Documentation/Phase10/synthetic/labels.json",
+      "run": "Documentation/Phase10/synthetic/run"
+    }
+  ]
+}

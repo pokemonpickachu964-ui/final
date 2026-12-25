@@ -1,0 +1,1311 @@
+{
+  "format": "capture-corpus",
+  "version": 1,
+  "name": "real_captures_v1",
+  "provenance": "real",
+  "root": "../../..",
+  "created_at": null,
+  "notes": "Real 8 Ball Pool frames already in this repository (Roboflow '8-ball detector' export, CC BY 4.0). No new capture was recorded for this phase; nothing was copied, cropped or re-encoded. Frame numbers are the source video's frame indices, so a range of consecutive numbers is a run of consecutive captured frames.",
+  "source": {
+    "kind": "existing_files",
+    "root": ".",
+    "described_as": "Roboflow '8-ball detector' export (README.dataset.txt / README.roboflow.txt)",
+    "license": "CC BY 4.0",
+    "clips": {
+      "8-ball-pool-miniclip-game-playing-tactics-_mp4": "edited highlight video: gameplay with cuts and table-skin changes between shots",
+      "Screen-Recording-2024-07-07-at-2_13_48-AM_mov": "screen recording of the game's table-skin preview animation",
+      "THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4": "edited break video with hard cuts"
+    },
+    "note": "sampling stride and fps of the export are not recorded anywhere; the replay treats consecutive frame numbers as consecutive capture ticks and reports timing in frames"
+  },
+  "raw_policy": {
+    "stored": false,
+    "copied_to": null,
+    "note": "frames are read in place; nothing was copied"
+  },
+  "fingerprint": "89ae2f3e888714188ce53a7bb472f97bfa9a5f179cc786651d69ffb7acea8546",
+  "totals": {
+    "sequences": 10,
+    "frames": 100,
+    "splits": {
+      "dev": 5,
+      "holdout": 5
+    },
+    "scenarios": {
+      "aiming": 5,
+      "gameplay": 8,
+      "hud_overlap": 5,
+      "menu": 2,
+      "skin": 3,
+      "transition": 5
+    }
+  },
+  "sequences": [
+    {
+      "id": "A-aim-0466",
+      "split": "dev",
+      "scenario": [
+        "gameplay",
+        "aiming",
+        "hud_overlap"
+      ],
+      "capture": {
+        "clip": "8-ball-pool-miniclip-game-playing-tactics-_mp4",
+        "source_frames": [
+          466,
+          467,
+          468,
+          469,
+          470,
+          471,
+          472,
+          473,
+          474,
+          475
+        ],
+        "resolution": [
+          1216,
+          684
+        ],
+        "conditions": [
+          "gameplay",
+          "aiming",
+          "hud_overlap"
+        ]
+      },
+      "notes": "teal skin, steady camera, cue stick visible",
+      "payloads": null,
+      "frames": [
+        {
+          "index": 0,
+          "source_frame": 466,
+          "path": "train/8-ball-pool-miniclip-game-playing-tactics-_mp4-0466_jpg.rf.1c48d5c46218c8162cd87e4538f2af0b.jpg",
+          "sha256": "500d147422b5bc872768fe2c38f9661f1349e2639c17c87f38b47126a0a50a8c",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 1,
+          "source_frame": 467,
+          "path": "train/8-ball-pool-miniclip-game-playing-tactics-_mp4-0467_jpg.rf.62e7636cbf75b5bed827578d423ef2ca.jpg",
+          "sha256": "d32d14107baf37e336087310d8e329c1566b9580fca956770e3c1c2566936a7a",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 2,
+          "source_frame": 468,
+          "path": "train/8-ball-pool-miniclip-game-playing-tactics-_mp4-0468_jpg.rf.9d53ca488ca155bc9cef6c993fb893fd.jpg",
+          "sha256": "8669f034c5116d5e5426cf9ec1a8550edc267312e7a1cc4db32476696f891b08",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 3,
+          "source_frame": 469,
+          "path": "train/8-ball-pool-miniclip-game-playing-tactics-_mp4-0469_jpg.rf.97bbbc63d95b133dc47ef29f318b3846.jpg",
+          "sha256": "686a6c6be87e4f8a892e33dab331f01c61e29d1b36d327334ac76d05e1383a3e",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 4,
+          "source_frame": 470,
+          "path": "valid/8-ball-pool-miniclip-game-playing-tactics-_mp4-0470_jpg.rf.47eca26f1658a049a7cac04f5a3b8fb0.jpg",
+          "sha256": "428cbac8017e96fbb3b036fd7c2d16269a6c716761c7e66711ed935abed8709c",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 5,
+          "source_frame": 471,
+          "path": "train/8-ball-pool-miniclip-game-playing-tactics-_mp4-0471_jpg.rf.19f4477456049afa4e0e3b3679837748.jpg",
+          "sha256": "b7df28e0aab5a9c582b6e67ad807c47fb0d27da64bad2f3c8f2dcbffc20eb877",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 6,
+          "source_frame": 472,
+          "path": "test/8-ball-pool-miniclip-game-playing-tactics-_mp4-0472_jpg.rf.59d27b032e3f8634ab0e3d9141e5a31f.jpg",
+          "sha256": "5ec3e1e557cc72f970035c40ae862593ce1f036e441b688c094e7485911218f7",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 7,
+          "source_frame": 473,
+          "path": "train/8-ball-pool-miniclip-game-playing-tactics-_mp4-0473_jpg.rf.173a75d57d13f41787bcd353c499c447.jpg",
+          "sha256": "d1cdc072a63ef3ba1e0b7827c726ec8b5ff01f8fdb6ebc1a05e0ce49fc8967f4",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 8,
+          "source_frame": 474,
+          "path": "test/8-ball-pool-miniclip-game-playing-tactics-_mp4-0474_jpg.rf.82fd40e24f9cff2da775052fef3ab977.jpg",
+          "sha256": "55ab2ea14e2d22ddfa0e6c59cd18fb39b838240df74482e2500b85fda30889c3",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 9,
+          "source_frame": 475,
+          "path": "train/8-ball-pool-miniclip-game-playing-tactics-_mp4-0475_jpg.rf.18d38c85786e708d067c09f4cbaba9ba.jpg",
+          "sha256": "82bcbb93e1e3d05e4d5968e399c0251db5d53b7924961c3c11112dc3f8576f8a",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        }
+      ]
+    },
+    {
+      "id": "A-aim-0600",
+      "split": "dev",
+      "scenario": [
+        "gameplay",
+        "aiming",
+        "hud_overlap"
+      ],
+      "capture": {
+        "clip": "8-ball-pool-miniclip-game-playing-tactics-_mp4",
+        "source_frames": [
+          600,
+          601,
+          602,
+          603,
+          604,
+          605,
+          606,
+          607,
+          608,
+          609
+        ],
+        "resolution": [
+          1216,
+          684
+        ],
+        "conditions": [
+          "gameplay",
+          "aiming",
+          "hud_overlap"
+        ]
+      },
+      "notes": "teal skin, balls spread, cue stick visible",
+      "payloads": null,
+      "frames": [
+        {
+          "index": 0,
+          "source_frame": 600,
+          "path": "test/8-ball-pool-miniclip-game-playing-tactics-_mp4-0600_jpg.rf.e5198f0baab400754a02a2f2ea25a9f3.jpg",
+          "sha256": "6c36f36b5cedb32452844bafa791bb0c9f3eab0e215fd673447d4d477ca9ea63",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 1,
+          "source_frame": 601,
+          "path": "train/8-ball-pool-miniclip-game-playing-tactics-_mp4-0601_jpg.rf.33301bacd1f0ce7dbfffa23b56cde538.jpg",
+          "sha256": "0fb62ed5f5367f47677f9d2f1af3a508f86ea274810274d8364973e830c39794",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 2,
+          "source_frame": 602,
+          "path": "valid/8-ball-pool-miniclip-game-playing-tactics-_mp4-0602_jpg.rf.454828b04ce9113c7e5cd449dd247f9e.jpg",
+          "sha256": "edfe6aba4d4f0cf53012b1c89d2956eca6b371a248e3d2b734f109d7c638ab00",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 3,
+          "source_frame": 603,
+          "path": "train/8-ball-pool-miniclip-game-playing-tactics-_mp4-0603_jpg.rf.0ae3f83b10e4222dc323553577550a7b.jpg",
+          "sha256": "d3ce63c62a15ea5901452fe36c6deadd4777245afea83a19ef28c42a98763602",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 4,
+          "source_frame": 604,
+          "path": "valid/8-ball-pool-miniclip-game-playing-tactics-_mp4-0604_jpg.rf.9f7c309610741eb2c460ab294a6669dc.jpg",
+          "sha256": "8763aa968a432edc056f795e20d76c5d33e76107d710555034c064b988062ecd",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 5,
+          "source_frame": 605,
+          "path": "train/8-ball-pool-miniclip-game-playing-tactics-_mp4-0605_jpg.rf.23603d1c4a7c23cf719d11c7ac10c891.jpg",
+          "sha256": "6b252e52a0cb2d0fb70cc0fed6f7ec04aec2a0721bcb4bd63831db8e0bc77fbf",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 6,
+          "source_frame": 606,
+          "path": "train/8-ball-pool-miniclip-game-playing-tactics-_mp4-0606_jpg.rf.370055ef2c5bccefb0b343e8149e447a.jpg",
+          "sha256": "2933b30e44c7ac1b99b74635654dfd4ec4a3edf2913ee5a90dc24a0324ba8f11",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 7,
+          "source_frame": 607,
+          "path": "train/8-ball-pool-miniclip-game-playing-tactics-_mp4-0607_jpg.rf.3cb0ef80a1780903302c904061f163e8.jpg",
+          "sha256": "9b14d55d7680f8fbd3f8aec99d506234cbc2695d5f64386f654da5fef8c340ed",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 8,
+          "source_frame": 608,
+          "path": "train/8-ball-pool-miniclip-game-playing-tactics-_mp4-0608_jpg.rf.2ada0c0d3bbcad4209e033aede3001a7.jpg",
+          "sha256": "7bc8ee67827b31e9c24060961b562a00c44fbfba0e71ef069804106d7238b104",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 9,
+          "source_frame": 609,
+          "path": "train/8-ball-pool-miniclip-game-playing-tactics-_mp4-0609_jpg.rf.548140d2a6762c2f4b1fb984ad5aab13.jpg",
+          "sha256": "938bd948b05db27b96f9292722dd7bf5a114ec145df0f672182b71bf9f38de14",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        }
+      ]
+    },
+    {
+      "id": "A-cut-0505",
+      "split": "dev",
+      "scenario": [
+        "gameplay",
+        "transition",
+        "hud_overlap"
+      ],
+      "capture": {
+        "clip": "8-ball-pool-miniclip-game-playing-tactics-_mp4",
+        "source_frames": [
+          505,
+          506,
+          507,
+          508,
+          509,
+          510,
+          511,
+          512,
+          513,
+          514
+        ],
+        "resolution": [
+          1216,
+          684
+        ],
+        "conditions": [
+          "gameplay",
+          "transition",
+          "hud_overlap"
+        ]
+      },
+      "notes": "skin transition inside the window",
+      "payloads": null,
+      "frames": [
+        {
+          "index": 0,
+          "source_frame": 505,
+          "path": "train/8-ball-pool-miniclip-game-playing-tactics-_mp4-0505_jpg.rf.575aae3e747217bb94c1e826daef8998.jpg",
+          "sha256": "33d9e0b78a41b386ead07c07ab8b8e0cc6d91e569ad33e671a7e1001f5d6040b",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 1,
+          "source_frame": 506,
+          "path": "valid/8-ball-pool-miniclip-game-playing-tactics-_mp4-0506_jpg.rf.a84b84d209d5cf38df9944d463286b51.jpg",
+          "sha256": "0ddc8a4d047ac3a5abb652a52b7fd6ca0cf44d527907b40b2558948a2b7417fd",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 2,
+          "source_frame": 507,
+          "path": "train/8-ball-pool-miniclip-game-playing-tactics-_mp4-0507_jpg.rf.b2b8efaacfd6ee79ee42245d8c88cb4b.jpg",
+          "sha256": "948ca40c7b5ebed0ff763ffd375fe4b054418e711f708432f740870cc098fee4",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 3,
+          "source_frame": 508,
+          "path": "valid/8-ball-pool-miniclip-game-playing-tactics-_mp4-0508_jpg.rf.df1e683628f1d9173f521814bd336b86.jpg",
+          "sha256": "4e74d1ba4a3718aa8f2f386ffa6789ee65f754d157fc215c5e6902f9ad45b982",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 4,
+          "source_frame": 509,
+          "path": "train/8-ball-pool-miniclip-game-playing-tactics-_mp4-0509_jpg.rf.39bd5cf1a858b1da42ff9bbc5d646987.jpg",
+          "sha256": "fd3eb4f40ab557959d1bb31aceb9607877889ea75236f727f1108295615ec988",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 5,
+          "source_frame": 510,
+          "path": "train/8-ball-pool-miniclip-game-playing-tactics-_mp4-0510_jpg.rf.098d0409ba5462c566f58fdded0326c7.jpg",
+          "sha256": "c8ad40ce5abec1c945001d89d74664a319993f5c00d2af3e5ca67c4bff0858df",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 6,
+          "source_frame": 511,
+          "path": "train/8-ball-pool-miniclip-game-playing-tactics-_mp4-0511_jpg.rf.50734758353e8be52e18711e5203ee6e.jpg",
+          "sha256": "3a8a7a1235cef5c87b6da1617d21e461bde8f1e9fb8229016830f8ba95a7dbea",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 7,
+          "source_frame": 512,
+          "path": "train/8-ball-pool-miniclip-game-playing-tactics-_mp4-0512_jpg.rf.3affcdf7ce2807c19290c26ed6c2fafd.jpg",
+          "sha256": "85a2bad7c770a1c05e46978d2883628f105761c18903870636f2cb4eff1e64da",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 8,
+          "source_frame": 513,
+          "path": "train/8-ball-pool-miniclip-game-playing-tactics-_mp4-0513_jpg.rf.3cb9139d7e2c27e48583763339c7c034.jpg",
+          "sha256": "3ad1cf0f7f7d5d889529509a3f698e16e9658e9dca17fa61758e6c4b8fb81cae",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 9,
+          "source_frame": 514,
+          "path": "valid/8-ball-pool-miniclip-game-playing-tactics-_mp4-0514_jpg.rf.f424b579a0675a5b79b82bd449d372f2.jpg",
+          "sha256": "c50495ff3d024bbec163037ca7370ff94a050a4da344441d7a1804e6c0dfca7a",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        }
+      ]
+    },
+    {
+      "id": "B-carousel-0004",
+      "split": "dev",
+      "scenario": [
+        "menu",
+        "transition"
+      ],
+      "capture": {
+        "clip": "Screen-Recording-2024-07-07-at-2_13_48-AM_mov",
+        "source_frames": [
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13
+        ],
+        "resolution": [
+          1705,
+          1091
+        ],
+        "conditions": [
+          "menu",
+          "transition"
+        ]
+      },
+      "notes": "table-skin carousel: the whole table rotates and re-skins between frames",
+      "payloads": null,
+      "frames": [
+        {
+          "index": 0,
+          "source_frame": 4,
+          "path": "train/Screen-Recording-2024-07-07-at-2_13_48-AM_mov-0004_jpg.rf.6f263ec8788c14cb2e4e924d2cc4dfe2.jpg",
+          "sha256": "a6c26c2f0787a0acd32e429330b0ac14b97e0b3a9920c8b9bda6214877291aba",
+          "timestamp": null,
+          "width": 1705,
+          "height": 1091
+        },
+        {
+          "index": 1,
+          "source_frame": 5,
+          "path": "train/Screen-Recording-2024-07-07-at-2_13_48-AM_mov-0005_jpg.rf.18e4f843c221a8b0367ab0bb3d129cc9.jpg",
+          "sha256": "1822cc9b3275b27a65c6a470c72fc1725e1289f59b3f816f9b7f4b79c7644766",
+          "timestamp": null,
+          "width": 1705,
+          "height": 1091
+        },
+        {
+          "index": 2,
+          "source_frame": 6,
+          "path": "train/Screen-Recording-2024-07-07-at-2_13_48-AM_mov-0006_jpg.rf.0a8cb0bbb62c7ad2371864f70d677afa.jpg",
+          "sha256": "54ad6774ad66629c82e3b12e8cf788c3e8fe5670b3f94a1d472a79b33a54fbb2",
+          "timestamp": null,
+          "width": 1705,
+          "height": 1091
+        },
+        {
+          "index": 3,
+          "source_frame": 7,
+          "path": "valid/Screen-Recording-2024-07-07-at-2_13_48-AM_mov-0007_jpg.rf.587d425a34cea62c4170b7c0b46dc020.jpg",
+          "sha256": "13b2d8e7f1e7cc671f4f66578d32a877cdedea888380ad2fd22999f0c8215ccd",
+          "timestamp": null,
+          "width": 1705,
+          "height": 1091
+        },
+        {
+          "index": 4,
+          "source_frame": 8,
+          "path": "train/Screen-Recording-2024-07-07-at-2_13_48-AM_mov-0008_jpg.rf.cf0800ee087db9af78f4cd2e8f3e896d.jpg",
+          "sha256": "2bbe00b1a69ed293aafd61185dc3435e5f3d0907712cda0b27e76db7fa2203a4",
+          "timestamp": null,
+          "width": 1705,
+          "height": 1091
+        },
+        {
+          "index": 5,
+          "source_frame": 9,
+          "path": "test/Screen-Recording-2024-07-07-at-2_13_48-AM_mov-0009_jpg.rf.a57457ffb90e5a93a6a56d22d9122865.jpg",
+          "sha256": "162f793bce162cdd0f46ab02139472fa89a3f7277c05c4f02438913a0782c1e7",
+          "timestamp": null,
+          "width": 1705,
+          "height": 1091
+        },
+        {
+          "index": 6,
+          "source_frame": 10,
+          "path": "train/Screen-Recording-2024-07-07-at-2_13_48-AM_mov-0010_jpg.rf.5e76f5c5aa5786c90693e710d915e4aa.jpg",
+          "sha256": "d8e8182ab903f8ace481ba6c22c58d3f8b7483b0ebfd4bff968561f466308bf3",
+          "timestamp": null,
+          "width": 1705,
+          "height": 1091
+        },
+        {
+          "index": 7,
+          "source_frame": 11,
+          "path": "train/Screen-Recording-2024-07-07-at-2_13_48-AM_mov-0011_jpg.rf.4bce6205f7d4844b289cef455c8c84d6.jpg",
+          "sha256": "af3eb2a066786f0ee491a4992d7a542dfc56c234a08a3d6909ffa82008048039",
+          "timestamp": null,
+          "width": 1705,
+          "height": 1091
+        },
+        {
+          "index": 8,
+          "source_frame": 12,
+          "path": "train/Screen-Recording-2024-07-07-at-2_13_48-AM_mov-0012_jpg.rf.3ec9b5e53470e0d8f1b9ba8dda1c50f4.jpg",
+          "sha256": "c836c4dede5ff998bbb21c37ee30ab14bb3319efe9c9931d6354fd51e145c731",
+          "timestamp": null,
+          "width": 1705,
+          "height": 1091
+        },
+        {
+          "index": 9,
+          "source_frame": 13,
+          "path": "train/Screen-Recording-2024-07-07-at-2_13_48-AM_mov-0013_jpg.rf.40c3547c3daec48881d8315c135ee6a7.jpg",
+          "sha256": "d29abd92a44682c9577014ce789011f98a1d6cad4ebc198ce178fda388d65b78",
+          "timestamp": null,
+          "width": 1705,
+          "height": 1091
+        }
+      ]
+    },
+    {
+      "id": "C-aim-0018",
+      "split": "dev",
+      "scenario": [
+        "gameplay",
+        "aiming",
+        "skin"
+      ],
+      "capture": {
+        "clip": "THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4",
+        "source_frames": [
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27
+        ],
+        "resolution": [
+          1216,
+          684
+        ],
+        "conditions": [
+          "gameplay",
+          "aiming",
+          "skin"
+        ]
+      },
+      "notes": "orange wooden skin, aiming",
+      "payloads": null,
+      "frames": [
+        {
+          "index": 0,
+          "source_frame": 18,
+          "path": "train/THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4-0018_jpg.rf.4cf942fdb38e0927c9aa1b5a3af6596a.jpg",
+          "sha256": "74ebd0bf5e64a9d6872fe185f417b4d8e3d4686dc6d8742e59106004c430bbf2",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 1,
+          "source_frame": 19,
+          "path": "train/THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4-0019_jpg.rf.d59c1c63a8249853b1470635e47d88a2.jpg",
+          "sha256": "c2a48bccb15a17295f468e5c9bff63cd26780ad060efd75e1df191bff6b338bc",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 2,
+          "source_frame": 20,
+          "path": "train/THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4-0020_jpg.rf.7a28c66214ce307e75d5ca8d33d57482.jpg",
+          "sha256": "92d49a7ea8b80ea2fca64088a8d1d41d519ffbbd64ac1963a8fce5093de9e768",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 3,
+          "source_frame": 21,
+          "path": "train/THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4-0021_jpg.rf.92b84ee20b29e58eeb59a38251156dac.jpg",
+          "sha256": "010cd14da207d9037780e3ab8a25df8ef15dc5a94655ced0c9a56869fac16238",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 4,
+          "source_frame": 22,
+          "path": "train/THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4-0022_jpg.rf.abef7665363cbe0d49068eae0fe8589c.jpg",
+          "sha256": "3d3519291db89468ea334489990afb4c753ea4809ece322ff817d1c61e18baf2",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 5,
+          "source_frame": 23,
+          "path": "valid/THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4-0023_jpg.rf.b2e39410b3f3d86b6c520aab4637f1bc.jpg",
+          "sha256": "5c20deacef3de9b13e1a73e35aa6e9ca0ec55e589eea2c52db920bba8722d213",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 6,
+          "source_frame": 24,
+          "path": "train/THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4-0024_jpg.rf.061aa1f9d4eb599096c23234a2d81b1c.jpg",
+          "sha256": "64289ea3a9f460d660ed20e35ada34b23169182683e019427108edbe0b094450",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 7,
+          "source_frame": 25,
+          "path": "train/THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4-0025_jpg.rf.6df6e25aa140b49c97c395424b02a35d.jpg",
+          "sha256": "217848ec18b68b5f027ba29cb336cee112c460f80555a0d7f289e0653985dfdc",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 8,
+          "source_frame": 26,
+          "path": "valid/THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4-0026_jpg.rf.20652a8fe19d4b104e4fd91be4f1bd9e.jpg",
+          "sha256": "e46238e821ba19e857838a9d33282187a9ed498d976d42cb01a76a3cee77ae3e",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 9,
+          "source_frame": 27,
+          "path": "valid/THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4-0027_jpg.rf.379842b61d32af822beb43d2cd03c600.jpg",
+          "sha256": "2132d5a76c39a46a2cbc5ad328379b3c1016144c29589b709770682d3ae8b386",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        }
+      ]
+    },
+    {
+      "id": "A-play-0520",
+      "split": "holdout",
+      "scenario": [
+        "gameplay",
+        "aiming",
+        "hud_overlap"
+      ],
+      "capture": {
+        "clip": "8-ball-pool-miniclip-game-playing-tactics-_mp4",
+        "source_frames": [
+          520,
+          521,
+          522,
+          523,
+          524,
+          525,
+          526,
+          527,
+          528,
+          529
+        ],
+        "resolution": [
+          1216,
+          684
+        ],
+        "conditions": [
+          "gameplay",
+          "aiming",
+          "hud_overlap"
+        ]
+      },
+      "notes": "holdout window from the same clip, different time range",
+      "payloads": null,
+      "frames": [
+        {
+          "index": 0,
+          "source_frame": 520,
+          "path": "train/8-ball-pool-miniclip-game-playing-tactics-_mp4-0520_jpg.rf.6b2db8ededc62ed75355350d500e75cf.jpg",
+          "sha256": "bc54da5ea663a38296762e3281b5a23e5e3bd26923b35603060daae549d82eee",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 1,
+          "source_frame": 521,
+          "path": "train/8-ball-pool-miniclip-game-playing-tactics-_mp4-0521_jpg.rf.0948c36595ed92e475a85745cb548390.jpg",
+          "sha256": "b403d487f4053c5c1864e30461068c16f2cb310c4a3a6bb4100748b61791c2e9",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 2,
+          "source_frame": 522,
+          "path": "train/8-ball-pool-miniclip-game-playing-tactics-_mp4-0522_jpg.rf.a31a2e7e2befa435cedd1475f8a03c64.jpg",
+          "sha256": "15590645b8a4a0083f14c896ea8aa72485d7893670862b75dc165321df38137a",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 3,
+          "source_frame": 523,
+          "path": "train/8-ball-pool-miniclip-game-playing-tactics-_mp4-0523_jpg.rf.17cb99e95eb753d12c11fdb99d0e3652.jpg",
+          "sha256": "a0a9d32e74cc534cf1634ef84672a63f4b3698a2f85c5f2fb86bcc1196ade2ad",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 4,
+          "source_frame": 524,
+          "path": "train/8-ball-pool-miniclip-game-playing-tactics-_mp4-0524_jpg.rf.30d9b8c8e7eb6d76f77992c897efd056.jpg",
+          "sha256": "f7c1f91f865c46faa79f1aee5545f9e4dde2fec8afdc48af9f0ef68f07bd55b5",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 5,
+          "source_frame": 525,
+          "path": "train/8-ball-pool-miniclip-game-playing-tactics-_mp4-0525_jpg.rf.5e87d5b45a8276af6e3a7620b987d63f.jpg",
+          "sha256": "de1f6f279d9c71a4a1ac03859204c31b771e61f780787125c26a336e9b909421",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 6,
+          "source_frame": 526,
+          "path": "test/8-ball-pool-miniclip-game-playing-tactics-_mp4-0526_jpg.rf.98875efcc2dec073171aeb8b2e9b507f.jpg",
+          "sha256": "96342efc800e7a14b36006f59e7a6b33cef31e8d6f4d842197ad61d8180eebac",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 7,
+          "source_frame": 527,
+          "path": "test/8-ball-pool-miniclip-game-playing-tactics-_mp4-0527_jpg.rf.c9b6143bfddfb9db8b71dbfcf22f6d1d.jpg",
+          "sha256": "5a7f2fbc42f926731dfd468d881454754e1a77d69c740882a79ce5c7d4ca922c",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 8,
+          "source_frame": 528,
+          "path": "train/8-ball-pool-miniclip-game-playing-tactics-_mp4-0528_jpg.rf.d4ded2b0279406504f9e0a5d055cccf4.jpg",
+          "sha256": "ac3d2134ce9c48879cb0a04976f1076bbfb184b1189d827224191a230402d0eb",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 9,
+          "source_frame": 529,
+          "path": "train/8-ball-pool-miniclip-game-playing-tactics-_mp4-0529_jpg.rf.c706227818eb64ea1d2b3775c5d727d8.jpg",
+          "sha256": "ab2a6d32c820f69011374d2736961a536f84792020078bcec65490323a9e9672",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        }
+      ]
+    },
+    {
+      "id": "A-cut-0496",
+      "split": "holdout",
+      "scenario": [
+        "gameplay",
+        "transition",
+        "hud_overlap"
+      ],
+      "capture": {
+        "clip": "8-ball-pool-miniclip-game-playing-tactics-_mp4",
+        "source_frames": [
+          496,
+          497,
+          498,
+          499,
+          500,
+          501,
+          502,
+          503,
+          504,
+          505
+        ],
+        "resolution": [
+          1216,
+          684
+        ],
+        "conditions": [
+          "gameplay",
+          "transition",
+          "hud_overlap"
+        ]
+      },
+      "notes": "holdout transition window",
+      "payloads": null,
+      "frames": [
+        {
+          "index": 0,
+          "source_frame": 496,
+          "path": "train/8-ball-pool-miniclip-game-playing-tactics-_mp4-0496_jpg.rf.032873777250c5349e1aa3044c4c11b6.jpg",
+          "sha256": "98f426a287373ba9c1a1c61f3629db1129d0fedcfc2d5a75b260513c52f1e101",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 1,
+          "source_frame": 497,
+          "path": "train/8-ball-pool-miniclip-game-playing-tactics-_mp4-0497_jpg.rf.b801e65be7858544efa928570b41179b.jpg",
+          "sha256": "00925aa32661553d0261de6db60a601a67120f4913f7f327802f981d65676054",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 2,
+          "source_frame": 498,
+          "path": "train/8-ball-pool-miniclip-game-playing-tactics-_mp4-0498_jpg.rf.4036609d489cd011bd5195c81ac52735.jpg",
+          "sha256": "93bc64ad19c742460c5620b7ac197de367fe5098e1185628377fd9c04bceb9e9",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 3,
+          "source_frame": 499,
+          "path": "train/8-ball-pool-miniclip-game-playing-tactics-_mp4-0499_jpg.rf.14238765c0c3d8d3a1621da213191513.jpg",
+          "sha256": "4d9ec47d7043b46cbed2be4cc98236a06b40a53a510a3a6464ce81d3e36858a5",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 4,
+          "source_frame": 500,
+          "path": "train/8-ball-pool-miniclip-game-playing-tactics-_mp4-0500_jpg.rf.2592536eca53c59dad7beddbc3fd6dbb.jpg",
+          "sha256": "2ff77e5e13059c27cf55b9a8f87e0bf8804b13c86f139d8e92cec7ef10e4ee01",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 5,
+          "source_frame": 501,
+          "path": "train/8-ball-pool-miniclip-game-playing-tactics-_mp4-0501_jpg.rf.6226fadd13d453703f2d16d8696884b6.jpg",
+          "sha256": "7411c0f293748673054052774b4b467096b239295a3a0674fe13606d891e6a07",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 6,
+          "source_frame": 502,
+          "path": "train/8-ball-pool-miniclip-game-playing-tactics-_mp4-0502_jpg.rf.487254b805c3448d5f49c8944403dbe1.jpg",
+          "sha256": "548471b9bc9d5aac0b5b2ca2e55abfa6211afbc0cf3b7681556b265d7479595c",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 7,
+          "source_frame": 503,
+          "path": "train/8-ball-pool-miniclip-game-playing-tactics-_mp4-0503_jpg.rf.5752a739ab5d8844533af7d8ed477805.jpg",
+          "sha256": "003c97815f15d4b24c0c042655f9265795d7e75878d169c8246c55ba9819cecc",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 8,
+          "source_frame": 504,
+          "path": "train/8-ball-pool-miniclip-game-playing-tactics-_mp4-0504_jpg.rf.96b351ad05576787fae723bde551f92c.jpg",
+          "sha256": "6c023b949ce2fccf409904746a82076551bed71ce9e64323929bfc97a5207921",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 9,
+          "source_frame": 505,
+          "path": "train/8-ball-pool-miniclip-game-playing-tactics-_mp4-0505_jpg.rf.575aae3e747217bb94c1e826daef8998.jpg",
+          "sha256": "33d9e0b78a41b386ead07c07ab8b8e0cc6d91e569ad33e671a7e1001f5d6040b",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        }
+      ]
+    },
+    {
+      "id": "B-carousel-0120",
+      "split": "holdout",
+      "scenario": [
+        "menu",
+        "transition"
+      ],
+      "capture": {
+        "clip": "Screen-Recording-2024-07-07-at-2_13_48-AM_mov",
+        "source_frames": [
+          120,
+          121,
+          122,
+          123,
+          124,
+          125,
+          126,
+          127,
+          128,
+          129
+        ],
+        "resolution": [
+          1705,
+          1091
+        ],
+        "conditions": [
+          "menu",
+          "transition"
+        ]
+      },
+      "notes": "holdout carousel window",
+      "payloads": null,
+      "frames": [
+        {
+          "index": 0,
+          "source_frame": 120,
+          "path": "valid/Screen-Recording-2024-07-07-at-2_13_48-AM_mov-0120_jpg.rf.0a27e225e28b712c48a232d4569726db.jpg",
+          "sha256": "5850df5cf6de58c0de07eaf86a100e39ec29973e82145829a7a63844af2fe0b8",
+          "timestamp": null,
+          "width": 1705,
+          "height": 1091
+        },
+        {
+          "index": 1,
+          "source_frame": 121,
+          "path": "train/Screen-Recording-2024-07-07-at-2_13_48-AM_mov-0121_jpg.rf.75d5c8f9ae49afa173c90af6a42370bf.jpg",
+          "sha256": "c2bacffa4adbc0ceb0ad154d038ff3d1c4ba43f89960da2941f6a383cde5eb01",
+          "timestamp": null,
+          "width": 1705,
+          "height": 1091
+        },
+        {
+          "index": 2,
+          "source_frame": 122,
+          "path": "train/Screen-Recording-2024-07-07-at-2_13_48-AM_mov-0122_jpg.rf.3703ddd90346864d05d8cc5b4659f67c.jpg",
+          "sha256": "f61c5fe965f7630194a45a47901821552a7812bda35801d63264bcc789194697",
+          "timestamp": null,
+          "width": 1705,
+          "height": 1091
+        },
+        {
+          "index": 3,
+          "source_frame": 123,
+          "path": "valid/Screen-Recording-2024-07-07-at-2_13_48-AM_mov-0123_jpg.rf.575723691e61d3987034f7cfe908b938.jpg",
+          "sha256": "455ccd9370c39724c57445563d156e8c0187af58e4b7f9fff5c2a71b66288579",
+          "timestamp": null,
+          "width": 1705,
+          "height": 1091
+        },
+        {
+          "index": 4,
+          "source_frame": 124,
+          "path": "test/Screen-Recording-2024-07-07-at-2_13_48-AM_mov-0124_jpg.rf.5b64003fa81138f1d11d67e9a3656ead.jpg",
+          "sha256": "26ce7094731e59830705293427922a11d8aaa5ecba405669b0f33712aca96ca1",
+          "timestamp": null,
+          "width": 1705,
+          "height": 1091
+        },
+        {
+          "index": 5,
+          "source_frame": 125,
+          "path": "train/Screen-Recording-2024-07-07-at-2_13_48-AM_mov-0125_jpg.rf.20ff91a4fe0d588003ee516a549edd77.jpg",
+          "sha256": "c797fa370935787cc219490ca91d8de315553fc052ecc219abb3dc2ba6a8282a",
+          "timestamp": null,
+          "width": 1705,
+          "height": 1091
+        },
+        {
+          "index": 6,
+          "source_frame": 126,
+          "path": "valid/Screen-Recording-2024-07-07-at-2_13_48-AM_mov-0126_jpg.rf.7c81cb30c936eaca2e51e2e52f120c15.jpg",
+          "sha256": "1c2ac8aeb29b6dce2b9f18c12c6e6ce6eee48a1e91023541bbcffa4becefc3b7",
+          "timestamp": null,
+          "width": 1705,
+          "height": 1091
+        },
+        {
+          "index": 7,
+          "source_frame": 127,
+          "path": "valid/Screen-Recording-2024-07-07-at-2_13_48-AM_mov-0127_jpg.rf.165eb5f6f33dc3bffce1790014428889.jpg",
+          "sha256": "81c85758fe8717022e811d0388688c3f585a9db5e665bdc1bc46031b1c11aed5",
+          "timestamp": null,
+          "width": 1705,
+          "height": 1091
+        },
+        {
+          "index": 8,
+          "source_frame": 128,
+          "path": "train/Screen-Recording-2024-07-07-at-2_13_48-AM_mov-0128_jpg.rf.1a0dd30c264b9fb67acfa6241f68114d.jpg",
+          "sha256": "e4e42b4caa8e05a0f2441ca1ab93c5f9e8e9f545c794066e14a00cae33153d1c",
+          "timestamp": null,
+          "width": 1705,
+          "height": 1091
+        },
+        {
+          "index": 9,
+          "source_frame": 129,
+          "path": "train/Screen-Recording-2024-07-07-at-2_13_48-AM_mov-0129_jpg.rf.23c80bd536f9eabb28672b8cc2408693.jpg",
+          "sha256": "0d295d70f1c66824a5c0d33cac60b76852d58d1db36e31fa2b579a2b9168b520",
+          "timestamp": null,
+          "width": 1705,
+          "height": 1091
+        }
+      ]
+    },
+    {
+      "id": "C-cut-0030",
+      "split": "holdout",
+      "scenario": [
+        "gameplay",
+        "transition",
+        "skin"
+      ],
+      "capture": {
+        "clip": "THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4",
+        "source_frames": [
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39
+        ],
+        "resolution": [
+          1216,
+          684
+        ],
+        "conditions": [
+          "gameplay",
+          "transition",
+          "skin"
+        ]
+      },
+      "notes": "holdout window with cuts inside",
+      "payloads": null,
+      "frames": [
+        {
+          "index": 0,
+          "source_frame": 30,
+          "path": "train/THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4-0030_jpg.rf.063c97f2c0e52c5ec20e478e1cea8ff1.jpg",
+          "sha256": "377418d932a18bcdd59a7e70da0a0f33b136507a715f405d36bc41ce3eecef15",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 1,
+          "source_frame": 31,
+          "path": "train/THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4-0031_jpg.rf.555fe11145b161f83200f6086a3fa975.jpg",
+          "sha256": "afb5c6419b5f5f545042ceafa6c0ec66ef43cc0934aba4c31fa38035c395bea4",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 2,
+          "source_frame": 32,
+          "path": "train/THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4-0032_jpg.rf.09c733079a5742a4b10ac3fe80f6743a.jpg",
+          "sha256": "89769a1d17aacab0f9603f09e347886b8957a02b835ce241cdbc9e0364ba94d8",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 3,
+          "source_frame": 33,
+          "path": "train/THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4-0033_jpg.rf.19eb200bda09d54c501bdd4f65c42129.jpg",
+          "sha256": "207317a85b55d02b0381e4c3d2d26a233d2831bd447cea1148250861f8e4637a",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 4,
+          "source_frame": 34,
+          "path": "test/THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4-0034_jpg.rf.4878e05b27d0a0f6435cb8e7d56d641c.jpg",
+          "sha256": "e20e02df82e5b1ec81110f05308c44890c816fbd612b930bd6d085bca3b344c1",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 5,
+          "source_frame": 35,
+          "path": "valid/THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4-0035_jpg.rf.4d4f4e9ad134cd370c2045a9233673d4.jpg",
+          "sha256": "555db1ec44b3a654fb6c437180dbd96dcbef9480ce3bd7a93999b09020038c43",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 6,
+          "source_frame": 36,
+          "path": "train/THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4-0036_jpg.rf.1450c7504b78758f8811933f0ecc2ada.jpg",
+          "sha256": "66d8579acfc74fac592834c432c031340b8e0959655b5d6d2eb86098e384affb",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 7,
+          "source_frame": 37,
+          "path": "valid/THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4-0037_jpg.rf.169e9be56ef8ea93f5fc3371f2ae4c14.jpg",
+          "sha256": "7efd7d4dee4034363b15c0a6b362a91c1337b31546d89453c25a229ddbe4ca74",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 8,
+          "source_frame": 38,
+          "path": "train/THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4-0038_jpg.rf.6be4cf3ad182c62e94e75de1365e3cbf.jpg",
+          "sha256": "f867bf611303b4a5b50eafa37e1c2922cd396443e232d5305cdae6a0c203000b",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 9,
+          "source_frame": 39,
+          "path": "train/THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4-0039_jpg.rf.02a168e7a94a62208e8c3314be022e93.jpg",
+          "sha256": "eb9ff800f66ed105e3de29a47e9afdfecf70bd0cd3e3ba62d0f78105fa4fc96e",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        }
+      ]
+    },
+    {
+      "id": "C-aim-0040",
+      "split": "holdout",
+      "scenario": [
+        "gameplay",
+        "aiming",
+        "skin"
+      ],
+      "capture": {
+        "clip": "THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4",
+        "source_frames": [
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49
+        ],
+        "resolution": [
+          1216,
+          684
+        ],
+        "conditions": [
+          "gameplay",
+          "aiming",
+          "skin"
+        ]
+      },
+      "notes": "holdout aiming window on the orange skin",
+      "payloads": null,
+      "frames": [
+        {
+          "index": 0,
+          "source_frame": 40,
+          "path": "train/THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4-0040_jpg.rf.b25b7bac596030e93bcfa3169891da13.jpg",
+          "sha256": "1495f16b64869cd2648bcccd2b1c810363deec0f68312021cb5da03ff6b8eee5",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 1,
+          "source_frame": 41,
+          "path": "train/THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4-0041_jpg.rf.2c0d9f48803852f1e426633bc3385582.jpg",
+          "sha256": "532c0e98231f7756baef8d72511c6b353ada08b184ac3f93308e2ba2e5c3feef",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 2,
+          "source_frame": 42,
+          "path": "valid/THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4-0042_jpg.rf.8da8c25d7459ea2447770e4d78c937db.jpg",
+          "sha256": "131273e971b01a7cf10c89ae437e6886cff4d3f550893ae6493a1a524b22f639",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 3,
+          "source_frame": 43,
+          "path": "train/THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4-0043_jpg.rf.84d4f2c0449d302efd883cbe2e5728bf.jpg",
+          "sha256": "2a860d65ab708d724a7781e82f8b35cd13220bfa776473be8bcf9de31b44cbb9",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 4,
+          "source_frame": 44,
+          "path": "valid/THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4-0044_jpg.rf.47bb62bf982068a38786a89793b31865.jpg",
+          "sha256": "21f7199f114fe8d78469e7dd61dbe9b2ba677851c68de2ec762750e88c01c423",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 5,
+          "source_frame": 45,
+          "path": "train/THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4-0045_jpg.rf.33fd08b0aa8ab6fb0bd075bc7d316d6a.jpg",
+          "sha256": "b867961acbea479f84ab7c69bda74b12ae356bc71c968b7d2da38f4f897eddfe",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 6,
+          "source_frame": 46,
+          "path": "train/THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4-0046_jpg.rf.2d5839d69f6ef5e7325438dd4414689c.jpg",
+          "sha256": "8e55c930216a4c4d6571b1a0bb5a10e7238969352a521a2a7b8a790056c1fc7e",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 7,
+          "source_frame": 47,
+          "path": "valid/THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4-0047_jpg.rf.44a34303c59020352d29337ac1dfd1d7.jpg",
+          "sha256": "18d8e744a1fadd54d938a9abe2ed88820854c7a732de9bc3915be5225ffafaa8",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 8,
+          "source_frame": 48,
+          "path": "valid/THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4-0048_jpg.rf.14aae281e9b8e52b23d02b6bc4bd76a0.jpg",
+          "sha256": "1e35ff3abadd8bdf813109ff95523bb718001fd63e3faeee4e31616aa74d3718",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        },
+        {
+          "index": 9,
+          "source_frame": 49,
+          "path": "train/THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4-0049_jpg.rf.21aa1e9c00074e5a3ec31458ea0da18d.jpg",
+          "sha256": "f77e2e4ffd99a9eea2906af7ad080d65b0ab92f5a80f575b70a800ff5c33d05c",
+          "timestamp": null,
+          "width": 1216,
+          "height": 684
+        }
+      ]
+    }
+  ]
+}
