@@ -317,3 +317,122 @@ issued), rotation/zoom of the capture region, monitor-selection UI, and every Wi
 GDI capture in the loop, the 300 ms timer, two child processes per frame, the mint overlay layer and
 mixed-DPI circle projection. All of these are **unverified** until the checklist in
 `Documentation/PROJECT_STATUS.md` §10 is executed on Windows.
+
+---
+
+## Phase 8 — cue ball and cue stick (detection only)
+
+`tools/cue_detection.py` answers exactly two questions about a captured frame: **which detected
+ball is the cue ball**, and **where is the visible cue stick**. It reuses
+`ball_detection.detect_balls` for the table region and the ball list, so no ball is detected twice.
+
+It deliberately does **not** predict a shot, compute physics, suggest a target or send any input:
+there is no memory read, no injection and no gameplay control in this phase either. The stick is
+reported as a segment (endpoints, orientation, confidence, visibility), never as a direction of
+travel.
+
+### Statuses
+
+| Status | Exit | Meaning |
+|---|---|---|
+| `cue_detected` | 0 | A cue ball was identified; `stick_status` says whether a stick was seen |
+| `ambiguous` | 5 | Evidence exists but conflicts: two white balls, two sticks, a stick far from the ball |
+| `no_cue` | 2 | The frame **was analysed** and held no cue ball and no stick |
+| `no_table` | 4 | No playable region, so nothing was examined |
+| `invalid_input` | 3 | Unreadable frame or bad configuration |
+| `processing_error` | 3 | The detector failed on a valid frame |
+
+`cue_ball_status` (`detected` / `ambiguous` / `not_found` / `not_attempted`) and `stick_status`
+(`detected` / `partial` / `ambiguous` / `not_found` / `not_attempted`) are reported separately,
+because they fail separately: a clear cue ball with no stick is a normal frame. `not_attempted`
+marks a frame that was never analysed, so "we looked and found nothing" can never be confused with
+"we never looked", and a failed frame is never a confident negative. `association` is
+`tip_at_ball`, `line_through_ball` or `none` — image evidence only.
+
+### How the cue ball is chosen
+
+Every detected ball is scored from six weighted, configurable pieces of evidence: whiteness (low
+saturation), brightness, internal uniformity (numbered balls have bands), the ball detector's colour
+family, size agreement with the expected radius, and isolation from its neighbours. Ties within
+`cue_ball_margin_min` make the answer `ambiguous`; nothing is assumed about position on the table.
+
+**The cue ball is not assumed to be white.** `cue_ball_families` defaults to `("white",)`; a table
+with a yellow cue ball uses `{"cue_ball_families": ["yellow"], "weight_whiteness": 0.0,
+"weight_colour_family": 0.34}` — that configuration finds the yellow ball and is covered by a test.
+
+### How the stick is fitted
+
+1. A non-cloth mask is built over the playable cloth (rail and background excluded) with the balls
+   removed, using configurable colour-distance and brightness-delta thresholds.
+2. Long thin connected components are gated on length and width, and merged Hough segments from the
+   same mask are grouped with them. Collinear pieces are fused (an occluder, a shadow or a ball in
+   front of the shaft splits the mask) and the fused line is trimmed back to real mask pixels, so
+   the reported endpoints sit on the stick instead of on the longest fragment.
+3. The surviving candidates are scored on length, thinness, straightness, contrast and proximity to
+   the cue ball; two candidates that agree on angle *and* offset are treated as one stick.
+4. A stick whose end reaches the image border or the edge of the cloth is reported as `partial`
+   with `truncated: true` and a `visible_fraction` below 1 — the endpoints are then the visible ones
+   only. Disagreeing sticks make the frame `ambiguous`.
+
+Configuration is a frozen `CueDetectionConfig` with a JSON round trip. The keys you are most likely
+to touch:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `weight_whiteness` / `brightness` / `uniformity` / `colour_family` / `size` / `isolation` | 0.30 / 0.22 / 0.14 / 0.18 / 0.08 / 0.08 | Cue-ball evidence weights (normalised by their sum) |
+| `cue_ball_families` | `["white"]` | Colour families accepted for the cue ball |
+| `min_cue_ball_confidence` / `cue_ball_margin_min` / `cue_ball_ambiguous_floor` | 0.60 / 0.10 / 0.45 | Acceptance, tie margin and "we could not tell" floor |
+| `stick_colour_distance_min` / `stick_value_delta_min` | 12 / 16 | How different from the cloth a stick pixel must be (lower = fainter sticks) |
+| `min_length_radii` / `expected_length_radii` / `max_length_radii` | 4 / 18 / 45 | Stick length gates and the "full stick" reference, in ball radii |
+| `max_width_radii` / `min_width_px` | 1.7 / 1.0 | Stick thickness limits |
+| `min_stick_confidence` / `stick_margin` / `ambiguous_angle_separation_deg` | 0.55 / 0.10 / 25 | Stick acceptance and the disagreement rule |
+| `partial_fraction` / `frame_border_px` | 0.45 / 2.5 | When a stick counts as partial / the border tolerance |
+| `search_radii` / `association_max_offset_radii` / `tip_gap_max_radii` | 12 / 0.9 / 2.0 | How far from the cue ball a stick may sit and still be associated |
+
+```bash
+python3 tools/cue_detection.py --input frame.png --json cue.json --debug-png cue_debug.png
+python3 tools/cue_detection.py --input frame.png --config cue_config.json --min-confidence 0.7 --quiet
+```
+
+`--debug-png` is a calibration aid only: the detection payload never contains debug output, and the
+overlay keeps the two apart.
+
+### Tests
+
+```bash
+python3 -m unittest tests.test_cue_detection -v        # 57 tests
+python3 -m unittest discover -s tests -p 'test_*.py'   # 203 tests (Phases 2-8)
+```
+
+Fixtures live in `tests/cue_scene.py`: a table plus balls plus a stick with a known tip, butt, angle
+and length, optional occluders, extra sticks and a lighting factor. The tests cover 12 stick angles
+(0–165°), five stick colours, five cue-ball appearances plus a configured yellow cue ball, lighting
+0.6–1.4×, stick lengths 5–35 radii, occluders at four positions, sticks running off the cloth,
+two-white-ball and two-stick ambiguity, tables without a cue ball, and every failure status.
+
+Measured on those renders (63 frames, no real screenshot involved): cue-ball centre error 0.60 px
+(every frame), stick angle error median 0.09° / max 0.75°, endpoint error median 3.3 px / max
+4.0 px on fully visible sticks (clipped sticks are reported as `partial` and excluded from that
+number). These are numbers for *synthetic* frames only.
+
+### Using it in the app
+
+The control panel's **Cue ball & cue stick** group has **Detect cue** (capture one frame, detect,
+draw), **Clear cue** and **Show cue labels**. Confirmed parts are drawn solid warm white (cue ball)
+and solid maple (shaft); an uncertain cue ball and a partial, disputed or truncated stick are drawn
+dashed and dimmer, with a `cue uncertain` / `stick partial` chip. A failure or a frame with no cue
+draws nothing and says why in the status text — it is never shown as "no cue on the table".
+
+### Known limitations
+
+- Every measurement above comes from synthetic renders. **No real 8 Ball Pool screenshot was
+  available**, so nothing here is a claim about accuracy on a phone capture or a video stream.
+- A stick lying across a row of balls is not segmented: the ball discs and the stick merge and the
+  frame is reported with the stick `not_found` (it is not reported as a wrong stick either).
+- The cue-ball answer is relative: with two near-identical white balls the status is `ambiguous`,
+  not a guess.
+- Weak, low-contrast shafts are found through the mask thresholds; below roughly a 12-level colour
+  difference from the cloth they are not found at all (tested only as "not found").
+- Windows-only paths (GDI capture, the WPF cue layer, mixed-DPI projection, the control-panel
+  buttons) are **unverified**: there is no .NET SDK in this environment, so the C# is reviewed
+  statically (`overlay/tools/check_static.py`) and not compiled.

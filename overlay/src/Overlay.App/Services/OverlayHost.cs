@@ -9,6 +9,7 @@ using OverlayAssistant.Core.Diagnostics;
 using OverlayAssistant.Core.Geometry;
 using OverlayAssistant.Core.Hotkeys;
 using OverlayAssistant.Core.Settings;
+using OverlayAssistant.Core.Cue;
 using OverlayAssistant.Core.Tracking;
 
 namespace OverlayAssistant.App.Services;
@@ -53,6 +54,9 @@ public sealed class OverlayHost : IDisposable
     /// <summary>Raised when tracked balls are shown or cleared.</summary>
     public event Action? TrackingChanged;
 
+    /// <summary>Raised when the cue ball or the cue stick is shown or cleared.</summary>
+    public event Action? CueChanged;
+
     public event Action? HotkeysChanged;
 
     public IReadOnlyList<HotkeyRegistrationResult> LastHotkeyResults { get; private set; } =
@@ -63,6 +67,9 @@ public sealed class OverlayHost : IDisposable
 
     /// <summary>True while tracked balls are drawn on the overlay.</summary>
     public bool HasTracking { get; private set; }
+
+    /// <summary>True while a cue ball or a cue stick is drawn on the overlay.</summary>
+    public bool HasCue { get; private set; }
 
     /// <summary>Physical bounds the overlay currently covers, used to project detections.</summary>
     public PhysicalRect OverlayBounds => Overlay.PhysicalBounds;
@@ -354,6 +361,40 @@ public sealed class OverlayHost : IDisposable
 
     /// <summary>Turns the per-ball id chips on or off; the tracks themselves are unchanged.</summary>
     public void SetTrackLabelsVisible(bool visible) => Overlay.SetTrackLabelsVisible(visible);
+
+    /// <summary>
+    /// Shows the cue ball and the visible cue stick, already projected to overlay DIPs. The
+    /// overlay is started if needed so the answer is visible immediately.
+    /// </summary>
+    public void ShowCue(OverlayCue cue, string caption)
+    {
+        if (cue is null || (!cue.HasCueBall && !cue.HasStick))
+        {
+            _log.Warn("Cue rejected: nothing cue-like was found in this frame.");
+            return;
+        }
+
+        if (!IsRunning)
+        {
+            StartOverlay();
+        }
+
+        Overlay.ShowCue(cue, caption);
+        HasCue = true;
+        CueChanged?.Invoke();
+        StateChanged?.Invoke();
+    }
+
+    public void ClearCue()
+    {
+        Overlay.ClearCue();
+        HasCue = false;
+        CueChanged?.Invoke();
+        StateChanged?.Invoke();
+    }
+
+    /// <summary>Turns the cue text chips on or off; the drawn cue itself is unchanged.</summary>
+    public void SetCueLabelsVisible(bool visible) => Overlay.SetCueLabelsVisible(visible);
 
     public void Dispose()
     {

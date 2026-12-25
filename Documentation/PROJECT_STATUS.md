@@ -534,7 +534,7 @@ exposes) be meaningful. Ordered next steps and their prerequisites are listed in
 
 ---
 
-## 11. Phase 8 — ordered next steps (not started)
+## 11. Ordered next steps (open, unchanged by Phase 8)
 
 | # | Step | Why | Prerequisite |
 |---|---|---|---|
@@ -545,3 +545,149 @@ exposes) be meaningful. Ordered next steps and their prerequisites are listed in
 
 Not in scope for any of the above: game memory reading, code injection, hooks and gameplay inputs.
 Those stay excluded by design (see §2 and the README).
+
+---
+
+## 12. Phase 8 — cue ball and cue stick detection
+
+Scope of this phase, as requested: **cue-ball identification and cue-stick geometry only.** No shot
+prediction, no physics, no target suggestion, no gameplay control, and — as in every phase — no game
+memory reading, no injection and no gameplay input.
+
+### What was built
+
+| Piece | File | Notes |
+|---|---|---|
+| Cue detector | `tools/cue_detection.py` (new, ~1 500 lines) | Reuses `ball_detection.detect_balls` for the region and the ball list; no ball is detected twice |
+| Configuration | `CueDetectionConfig` in the same file | Frozen dataclass, validated, JSON round trip through `--config` |
+| CLI | same file | `--input --json --debug-png --config --min-confidence --captured-at --quiet` |
+| Synthetic fixtures | `tests/cue_scene.py` (new) | Table + balls + a stick with known tip/butt/angle/length, occluders, extra sticks, lighting factor |
+| Tests | `tests/test_cue_detection.py` (new, 57 tests) | Positive, ambiguous, negative, invalid, processing-failure, config, payload, CLI and integration cases |
+| C# core | `overlay/src/Overlay.Core/Cue/*.cs` (new) | `CueDetectionResult`, `CueDetectionParser`, `CueDetectorOptions`, `CueDetectorClient`, `CueDetectionCoordinator`, `CueOverlayGeometry` |
+| C# app | `CueSurface.cs`, `CueDetectionService.cs` (new), plus `AppPaths`, `App`, `OverlayHost`, `OverlayWindow`, `ControlPanelWindow` | Panel group **Cue ball & cue stick**, layer between the tracking layer and the calibration fixture |
+| C# tests | 4 new suites (`CueParsingTests`, `CueDetectorClientTests`, `CueDetectionCoordinatorTests`, `CueOverlayGeometryTests`) | Registered in `Harness.cs`; 20 suites total |
+
+**One pre-existing bug had to be fixed:** the Phase 7 ball detector peeled a long merged blob into a
+row of ~11 phantom balls, and the cue stick is exactly such a blob, so the stick both polluted the
+ball list and could be ranked as a cue-ball candidate. `tools/ball_detection.py` gained
+`thin_structure_aspect_min` (3.0), `thin_structure_width_frac` (2.0, compared against the ball
+*diameter*), an `_is_line_like` gate in the peel branch and a `skipped_lines` note. The Phase 7
+suite (38 tests) still passes unchanged; on cue frames the ball count is now the true 4 instead of
+13-16.
+
+### Status vocabulary (implemented and tested)
+
+| Status | Exit | Meaning |
+|---|---|---|
+| `cue_detected` | 0 | A cue ball was identified |
+| `ambiguous` | 5 | Conflicting evidence (two white balls, two sticks, a stick nowhere near the ball) |
+| `no_cue` | 2 | The frame was analysed and held no cue ball and no stick |
+| `no_table` | 4 | No playable region, so nothing was examined |
+| `invalid_input` | 3 | Unreadable frame or bad configuration |
+| `processing_error` | 3 | The detector failed on a valid frame |
+
+Separate `cue_ball_status` (`detected`/`ambiguous`/`not_found`/`not_attempted`), `stick_status`
+(`detected`/`partial`/`ambiguous`/`not_found`/`not_attempted`) and `association`
+(`tip_at_ball`/`line_through_ball`/`none`). A failed frame is never a confident negative: failures
+report `not_attempted` and the C# side refuses any payload where `cue_detected` and
+`cue_ball_status = detected` disagree, or where a negative status carries a confirmed ball.
+
+### Configuration that matters
+
+Cue-ball evidence is six weighted scores (whiteness 0.30, brightness 0.22, uniformity 0.14, colour
+family 0.18, size 0.08, isolation 0.08) normalised by their sum, with
+`min_cue_ball_confidence` 0.60, `cue_ball_margin_min` 0.10 and `cue_ball_ambiguous_floor` 0.45. The
+cue ball is **not** assumed to be white: `cue_ball_families` (default `("white",)`) selects the
+colour families the ball detector may report for it, so a yellow cue ball is configured with
+`{"cue_ball_families": ["yellow"], "weight_whiteness": 0.0, "weight_colour_family": 0.34}` — which
+is exactly what the yellow-cue-ball test does.
+
+Stick gates: `min_length_radii` 4, `expected_length_radii` 18, `max_length_radii` 45,
+`max_width_radii` 1.7, `min_stick_confidence` 0.55, `stick_margin` 0.10,
+`ambiguous_angle_separation_deg` 25, `partial_fraction` 0.45, `frame_border_px` 2.5,
+`stick_colour_distance_min` 12, `stick_value_delta_min` 16, `search_radii` 12,
+`association_max_offset_radii` 0.9.
+
+The stick pipeline is: cloth-only non-cloth mask with the balls removed → length/width hard gates →
+collinear fusing of components and Hough segments → trimming back to real mask pixels → scoring on
+length, thinness, straightness, contrast and proximity → fusion of candidates that agree on angle
+*and* offset → `partial` when an end reaches the image border or the cloth edge. The fusing and
+trimming are what keep the tip and butt on the true stick when an occluder splits the shaft.
+
+### Commands run here (with results)
+
+| Command | Result |
+|---|---|
+| `python3 -m unittest tests.test_cue_detection` | **57 tests, OK** (14.2 s) |
+| `python3 -m unittest discover -s tests -p 'test_*.py'` | **203 tests, OK** (32.6 s) — includes the unmodified Phase 2-7 suites |
+| `python3 tools/cue_detection.py --input … --json … --debug-png … --quiet` on four rendered frames | exit **0** (`cue_detected`), **5** (`ambiguous`), **2** (`no_cue`), **4** (`no_table`); JSON and debug PNG written for each |
+| `--min-confidence 0.99` on a detected frame | cue-ball answer downgraded to `ambiguous`/`not_found` (exit 5) |
+| `--config` with `{"min_stick_confidence": 0.99}` | `stick_status = not_found`, cue ball unaffected |
+| `--config` with an unknown key | `config error: unknown cue config keys: ['nope']`, exit **3** |
+| `cd overlay && python3 tools/check_static.py` | OK — `cs=75 xaml=3 csproj=3 sln=1 namespaces=15 types=132 suites=20` |
+
+Measured error on the rendered matrix (63 frames spanning 18 angles, 5 stick colours, 5 cue-ball
+appearances, lighting 0.6-1.4×, 8 stick lengths and 8 noise seeds):
+
+| Measurement | Median | Max |
+|---|---|---|
+| Cue-ball centre error | 0.60 px | 0.60 px (identical in every frame) |
+| Stick angle error | 0.09° | 0.75° |
+| Stick endpoint error (fully visible sticks) | 3.34 px | 3.99 px |
+
+Four frames of that matrix had a stick cut off by the cloth edge; those are reported `partial` with
+`truncated: true` and are excluded from the endpoint number, because only the visible part exists.
+
+### Windows-only work in this phase (unverified)
+
+`CueDetectionService`, `CueSurface`, the new panel group, the `OverlayHost`/`OverlayWindow` cue
+plumbing and the four C# test suites have **never been compiled or run**: there is no .NET SDK, C#
+compiler or MSBuild in this environment. They were written to the existing patterns and checked by
+`check_static.py` (namespaces, XAML names, harness registration), nothing more. The C# suite count
+(20) is what the static checker sees, not a test result.
+
+### Windows verification checklist for this phase
+
+1. `dotnet build .\overlay\OverlayAssistant.sln -c Release` — expect success; record warnings.
+2. `dotnet run --project .\overlay\tests\Overlay.Core.Tests\Overlay.Core.Tests.csproj -c Release`
+   — expect `RESULT: PASS` with **20 suites** and exit code 0.
+3. `python -m unittest tests.test_cue_detection -v` — expect 57 tests OK.
+4. `python tools\cue_detection.py --input <png> --json out.json --debug-png debug.png` — expect exit
+   0/5/2/4 and a JSON file; inspect the debug PNG (cue ring, stick line, labels) for false positives.
+5. In the app, open **Cue ball & cue stick** and click **Detect cue** with a table and a visible cue
+   on the primary monitor: expect a solid warm ring on the cue ball, a solid shaft line, chips
+   reading `cue confirmed`/`stick confirmed`, and the calibration fixture hidden.
+6. Angle the cue away so its butt leaves the frame: expect `stick partial` (dashed) with a `(cut
+   off)` chip and the cue ball still confirmed.
+7. Put two white balls on the table: expect `cue uncertain` (dashed), a status line naming the tie
+   and **no** confirmed ring.
+8. Click **Clear cue**: cue markings disappear, calibration visuals return.
+9. Point the app at a frame with no table (desktop only): expect a `no_table` message, nothing drawn
+   and no "no cue" wording.
+10. Break the pipeline (`OVERLAY_DETECTOR_PYTHON=missing-python`) and detect: expect a configuration
+    failure message with nothing drawn.
+11. Repeat step 5 at 125 % / 150 % DPI and on a secondary monitor: the ring must sit on the real cue
+    ball and the line on the real shaft.
+
+### Known limitations (from executed evidence only)
+
+- All numbers above are synthetic. **No real 8 Ball Pool frame exists in this repository**, so the
+  detector's behaviour on the real HUD, cloth gradients, cue skins and overlay effects is unknown.
+- A stick lying across a row of balls merges with them and is reported `not_found`; it is never
+  reported with fabricated endpoints.
+- A stick that is fainter than roughly a 12-level colour difference from the cloth is not found at
+  all (tested only as "not found", not as a fade-out curve).
+- The cue ball is a *relative* choice: with two near-identical balls the answer is `ambiguous`.
+- `cue_ball_families` defaults to white; a non-white cue ball needs the documented config change.
+- The occluder tests cover discs of 1.0 and 1.8 ball radii at four positions along the shaft; a
+  hand-sized occluder over most of the stick is not covered.
+- Everything Windows-only (capture, WPF layer, DPI projection, panel) is unverified, as above.
+
+### Recommended next phase
+
+1. Run the Windows checklists in §9, §10 and this section, in that order.
+2. Collect real frames (a few hundred, several tables/skins) and re-measure both the ball and the
+   cue detector on them; every accuracy statement in this document is synthetic until then.
+3. Only after that: stick/cue motion across frames (the tracker already yields stable ids and
+   velocities), which is the first place a physics model could become meaningful.
+4. Still excluded: game memory reading, injection, hooks, and any gameplay input.

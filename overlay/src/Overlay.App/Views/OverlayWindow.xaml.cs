@@ -5,6 +5,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using OverlayAssistant.App.Interop;
+using OverlayAssistant.Core.Cue;
 using OverlayAssistant.Core.Diagnostics;
 using OverlayAssistant.Core.Geometry;
 using OverlayAssistant.Core.Settings;
@@ -25,6 +26,7 @@ public partial class OverlayWindow : Window
     private PhysicalPoint _dragStartCursor = PhysicalPoint.Zero;
     private PhysicalRect _dragStartBounds = PhysicalRect.Empty;
     private bool _showTrackLabels = true;
+    private bool _showCueLabels = true;
 
     public OverlayWindow(ILogSink log)
     {
@@ -221,9 +223,48 @@ public partial class OverlayWindow : Window
         TrackingLayer.SetLabelsVisible(visible);
     }
 
+    /// <summary>
+    /// Shows the cue ball and the visible cue stick. A cue with neither part is refused rather
+    /// than drawn, so a failed frame cannot look like a confirmed cue.
+    /// </summary>
+    public void ShowCue(OverlayCue cue, string caption)
+    {
+        if (cue is null)
+        {
+            _log.Warn("Cue draw requested without a cue; nothing was drawn.");
+            return;
+        }
+
+        if (!cue.HasCueBall && !cue.HasStick)
+        {
+            _log.Warn("Cue draw requested without a cue ball or a stick; nothing was drawn.");
+            return;
+        }
+
+        CueLayer.Show(cue, _showCueLabels, DpiScale);
+        UpdateCalibrationVisibility();
+        _log.Info("Cue drawn.", caption);
+    }
+
+    /// <summary>Removes the cue markings; the test layer returns only if nothing else is shown.</summary>
+    public void ClearCue()
+    {
+        CueLayer.Clear();
+        UpdateCalibrationVisibility();
+    }
+
+    /// <summary>Turns the cue text chips on or off.</summary>
+    public void SetCueLabelsVisible(bool visible)
+    {
+        _showCueLabels = visible;
+        CueLayer.SetLabelsVisible(visible);
+    }
+
     public bool HasDetectionBoundary => DetectionLayer.HasBoundary;
 
     public bool HasTrackedBalls => TrackingLayer.HasBalls;
+
+    public bool HasCue => CueLayer.HasCue;
 
     /// <summary>
     /// The calibration test layer is a UI fixture, so it is visible only when neither detection nor
@@ -231,7 +272,7 @@ public partial class OverlayWindow : Window
     /// </summary>
     private void UpdateCalibrationVisibility()
     {
-        var hideFixture = DetectionLayer.HasBoundary || TrackingLayer.HasBalls;
+        var hideFixture = DetectionLayer.HasBoundary || TrackingLayer.HasBalls || CueLayer.HasCue;
         Surface.Visibility = hideFixture ? Visibility.Collapsed : Visibility.Visible;
 
         if (!hideFixture)

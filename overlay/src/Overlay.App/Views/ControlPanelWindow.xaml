@@ -154,6 +154,42 @@
                 </StackPanel>
             </GroupBox>
 
+            <GroupBox Header="Cue ball &amp; cue stick" Margin="0,0,0,8">
+                <StackPanel Margin="6">
+                    <TextBlock FontSize="11"
+                               Foreground="#555555"
+                               TextWrapping="Wrap"
+                               Text="Identifies the cue ball and the visible cue stick in one captured frame with tools/cue_detection.py. The cue ball is ranked from brightness, colour, shape and isolation - it is NOT assumed to be white, and no shot direction or target is inferred. Confirmed parts are drawn solid, uncertain parts dashed." />
+                    <UniformGrid Columns="2" Margin="0,6,0,0">
+                        <Button x:Name="DetectCueButton"
+                                Content="Detect cue"
+                                Margin="0,0,4,0"
+                                Padding="6"
+                                Click="DetectCueButton_Click" />
+                        <Button x:Name="ClearCueButton"
+                                Content="Clear cue"
+                                Margin="4,0,0,0"
+                                Padding="6"
+                                Click="ClearCueButton_Click" />
+                    </UniformGrid>
+                    <CheckBox x:Name="CueLabelsCheck"
+                              Content="Show cue labels"
+                              Margin="0,6,0,0"
+                              Checked="CueLabelsCheck_Changed"
+                              Unchecked="CueLabelsCheck_Changed" />
+                    <TextBlock x:Name="CueStatusText"
+                               Margin="0,6,0,0"
+                               FontSize="11"
+                               TextWrapping="Wrap"
+                               Text="No cue detection has run yet." />
+                    <TextBlock x:Name="CueListText"
+                               Margin="0,4,0,0"
+                               FontSize="11"
+                               TextWrapping="Wrap"
+                               Text="" />
+                </StackPanel>
+            </GroupBox>
+
             <GroupBox Header="Hotkeys" Margin="0,0,0,8">
                 <StackPanel Margin="6">
                     <TextBlock Text="Show / hide overlay" FontSize="11" />

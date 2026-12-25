@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Threading;
 using OverlayAssistant.App.Services;
 using OverlayAssistant.Core.Capture;
+using OverlayAssistant.Core.Cue;
 using OverlayAssistant.Core.Detection;
 using OverlayAssistant.Core.Diagnostics;
 using OverlayAssistant.Core.Hotkeys;
@@ -28,10 +29,13 @@ public partial class ControlPanelWindow : Window
     private readonly InMemoryLogSink _log;
     private readonly TableDetectionService _detection;
     private readonly BallTrackingService _ballTracking;
+    private readonly CueDetectionService _cue;
     private readonly CancellationTokenSource _trackCancellation = new();
     private DispatcherTimer? _trackTimer;
     private bool _trackBusy;
     private bool _showTrackLabels = true;
+    private bool _showCueLabels = true;
+    private bool _cueBusy;
     private CancellationTokenSource? _detectionCancellation;
     // Starts suppressed so control events raised inside InitializeComponent cannot
     // overwrite the settings that were just loaded from disk.
@@ -41,12 +45,14 @@ public partial class ControlPanelWindow : Window
         OverlayHost host,
         InMemoryLogSink log,
         TableDetectionService detection,
-        BallTrackingService ballTracking)
+        BallTrackingService ballTracking,
+        CueDetectionService cue)
     {
         _host = host ?? throw new ArgumentNullException(nameof(host));
         _log = log ?? throw new ArgumentNullException(nameof(log));
         _detection = detection ?? throw new ArgumentNullException(nameof(detection));
         _ballTracking = ballTracking ?? throw new ArgumentNullException(nameof(ballTracking));
+        _cue = cue ?? throw new ArgumentNullException(nameof(cue));
 
         InitializeComponent();
 
@@ -88,6 +94,7 @@ public partial class ControlPanelWindow : Window
         StartStopButton.Content = _host.IsRunning ? "Stop overlay" : "Start overlay";
         ShowHideButton.Content = _host.IsOverlayVisible ? "Hide overlay" : "Show overlay";
         TrackIdsCheck.IsChecked = _showTrackLabels;
+        CueLabelsCheck.IsChecked = _showCueLabels;
     }
 
     private void OnHostStateChanged()
@@ -485,6 +492,120 @@ public partial class ControlPanelWindow : Window
         BallTrackingListText.Text = string.Join(
             " | ",
             balls.Select(ball => ball.Label));
+    }
+
+    private async void DetectCueButton_Click(object sender, RoutedEventArgs e)
+    {
+        await DetectCueAsync().ConfigureAwait(true);
+    }
+
+    private void ClearCueButton_Click(object sender, RoutedEventArgs e)
+    {
+        _host.ClearCue();
+        CueStatusText.Text = "Cue cleared; no cue ball or stick is drawn.";
+        CueListText.Text = string.Empty;
+    }
+
+    private void CueLabelsCheck_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_suppressControlEvents)
+        {
+            return;
+        }
+
+        _showCueLabels = CueLabelsCheck.IsChecked == true;
+        _host.SetCueLabelsVisible(_showCueLabels);
+    }
+
+    /// <summary>Captures one frame, detects the cue in it and renders the answer.</summary>
+    private async Task DetectCueAsync()
+    {
+        if (_cueBusy)
+        {
+            return;
+        }
+
+        if (!_cue.IsConfigured)
+        {
+            CueStatusText.Text = "Cue detection is not configured: run from a repository " +
+                                 "checkout with Python available, or set OVERLAY_DETECTOR_PYTHON.";
+            return;
+        }
+
+        _cueBusy = true;
+        DetectCueButton.IsEnabled = false;
+
+        try
+        {
+            var update = await _cue
+                .CaptureAndDetectAsync(_trackCancellation.Token)
+                .ConfigureAwait(true);
+
+            ApplyCueUpdate(update);
+        }
+        catch (OperationCanceledException)
+        {
+            CueStatusText.Text =
+                "Cue detection cancelled. The last drawn cue was kept, not converted to 'no cue'.";
+        }
+        catch (Exception ex)
+        {
+            // A broken run must not leave stale cue markings looking fresh, and it must not claim
+            // the table has no cue either: the previous render is kept and the text says why.
+            CueStatusText.Text = $"Cue detection failed: {ex.Message}";
+        }
+        finally
+        {
+            _cueBusy = false;
+            DetectCueButton.IsEnabled = true;
+        }
+    }
+
+    private void ApplyCueUpdate(CueDetectionUpdate update)
+    {
+        CueStatusText.Text = update.Describe();
+
+        var detection = update.Detection;
+
+        if (detection is null)
+        {
+            // No capture or no detector run: keep whatever was drawn and say so.
+            CueListText.Text = "No frame was analysed; the drawn cue is unchanged.";
+            return;
+        }
+
+        if (detection.IsFailure)
+        {
+            // A failure is its own answer: nothing is drawn and nothing is cleared silently.
+            CueListText.Text = $"The frame was not analysed ({detection.PayloadStatusString()}).";
+            return;
+        }
+
+        if (!detection.HasCueBall && !detection.HasStick)
+        {
+            _host.ClearCue();
+            CueListText.Text = "No cue ball and no stick in this frame (the frame was analysed).";
+            return;
+        }
+
+        var projected = CueOverlayGeometry.TryProject(
+            detection,
+            update.Capture.CapturedBounds,
+            update.Capture.PixelWidth,
+            update.Capture.PixelHeight,
+            _host.OverlayBounds,
+            _host.OverlayDpiScale,
+            out var cue,
+            out var projectionError);
+
+        if (!projected || cue is null)
+        {
+            CueStatusText.Text = $"{CueStatusText.Text} | not drawn: {projectionError}";
+            return;
+        }
+
+        _host.ShowCue(cue, CueOverlayGeometry.DescribeCaption(detection));
+        CueListText.Text = CueOverlayGeometry.DescribeLabel(detection);
     }
 
     private void Nudge(double deltaX, double deltaY)

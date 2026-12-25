@@ -126,6 +126,10 @@ public static class Program
             ("BallTrackerClient", BallTrackerClientTests.Run),
             ("BallTrackingCoordinator", BallTrackingCoordinatorTests.Run),
             ("TrackingOverlayGeometry", TrackingOverlayGeometryTests.Run),
+            ("CueDetectionParsing", CueParsingTests.Run),
+            ("CueDetectorClient", CueDetectorClientTests.Run),
+            ("CueDetectionCoordinator", CueDetectionCoordinatorTests.Run),
+            ("CueOverlayGeometry", CueOverlayGeometryTests.Run),
         };
 
         foreach (var suite in suites)

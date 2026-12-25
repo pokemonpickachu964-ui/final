@@ -146,6 +146,10 @@ class BallDetectionConfig:
     peel_enabled: bool = True
     peel_min_area_factor: float = 1.4
     peel_dedupe_frac: float = 1.1
+    # A cue stick (or a table edge) is a long *thin* blob: peeling it would chop it into
+    # ball-sized circles. Such blobs are skipped instead of peeled.
+    thin_structure_aspect_min: float = 3.0
+    thin_structure_width_frac: float = 2.0
 
     merge_distance_frac: float = 0.60
     merge_iou: float = 0.35
@@ -184,6 +188,8 @@ class BallDetectionConfig:
             "peel_enabled": self.peel_enabled,
             "peel_min_area_factor": self.peel_min_area_factor,
             "peel_dedupe_frac": self.peel_dedupe_frac,
+            "thin_structure_aspect_min": self.thin_structure_aspect_min,
+            "thin_structure_width_frac": self.thin_structure_width_frac,
             "merge_distance_frac": self.merge_distance_frac,
             "merge_iou": self.merge_iou,
             "min_confidence": self.min_confidence,
@@ -224,6 +230,10 @@ class BallDetectionConfig:
             raise ValueError("min_radius_px must be at least 1")
         if self.max_radius_px <= self.min_radius_px:
             raise ValueError("max_radius_px must exceed min_radius_px")
+        if self.thin_structure_aspect_min < 1.0:
+            raise ValueError("thin_structure_aspect_min must be at least 1")
+        if not (0.0 < self.thin_structure_width_frac <= 4.0):
+            raise ValueError("thin_structure_width_frac must be in (0, 4]")
         if not (0.0 <= self.cushion_margin_frac <= 3.0):
             raise ValueError("cushion_margin_frac must be in [0, 3]")
         if not (0.0 < self.circularity_min <= 1.0):
@@ -496,6 +506,25 @@ def _peel_blob(
     return centres
 
 
+def _is_line_like(contour: np.ndarray, r_min: float, config: BallDetectionConfig) -> tuple[bool, float]:
+    """True when a blob is a long thin structure (a cue stick, an edge) rather than balls.
+
+    Peeling exists to split *round* merged blobs. Applied to a stick it manufactures a row of
+    phantom balls (measured: a maple cue stick 150 px long produced 11 fake "orange" balls).
+    """
+    if len(contour) < 3:
+        return False, 0.0
+    (_, _), (width, height), _ = cv2.minAreaRect(contour)
+    short, long_ = min(width, height), max(width, height)
+    if short <= 0.0 or long_ <= 0.0:
+        return False, 0.0
+    aspect = long_ / short
+    # Measured: a maple cue stick is 6.3 px thick while r_min is 5.6 px, and a row of touching
+    # balls is at least 2 radii thick - so the gate compares against ball *diameter*, not radius.
+    thin = short < config.thin_structure_width_frac * max(1.0, r_min)
+    return (thin and aspect >= config.thin_structure_aspect_min), float(aspect)
+
+
 def _source_candidates(
     image: np.ndarray,
     hsv: np.ndarray,
@@ -556,6 +585,7 @@ def _source_candidates(
         contours, _ = cv2.findContours(cue, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
         added = 0
         split = 0
+        skipped_lines = 0
         ball_area = math.pi * max(expected_radius, 1.0) ** 2
 
         for contour in contours:
@@ -577,6 +607,12 @@ def _source_candidates(
                 added += 1
                 continue
 
+            line_like, aspect = _is_line_like(contour, r_min, config)
+            if line_like:
+                # A stick or an edge, not touching balls: peeling would invent a row of balls.
+                skipped_lines += 1
+                continue
+
             # One blob that is several balls touching: peel it into circles.
             if (config.peel_enabled and area >= config.peel_min_area_factor * ball_area
                     and fill < config.circularity_min):
@@ -590,7 +626,8 @@ def _source_candidates(
                     split += 1
 
         notes.append(f"{name} cue produced {added} candidate(s)"
-                     + (f" plus {split} peeled from merged blobs" if split else ""))
+                     + (f" plus {split} peeled from merged blobs" if split else "")
+                     + (f" (skipped {skipped_lines} line-like blob(s))" if skipped_lines else ""))
 
     return candidates, notes
 

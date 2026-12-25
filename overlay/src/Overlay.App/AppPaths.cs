@@ -23,6 +23,9 @@ public static class AppPaths
     /// <summary>Where the tracker's replayed detection payloads are written.</summary>
     public static string TrackingPayloadDirectory => Path.Combine(TrackingDirectory, "payloads");
 
+    /// <summary>Captured frames handed to the cue detector (never inside the repository).</summary>
+    public static string CueDirectory => Path.Combine(BaseDirectory, "cue");
+
     /// <summary>
     /// Locates <c>tools/table_detection.py</c> by walking up from the app directory.
     /// </summary>
@@ -36,6 +39,10 @@ public static class AppPaths
     /// <summary>Locates <c>tools/ball_tracking.py</c> (the multi-frame tracker).</summary>
     public static string? FindBallTrackerScript(int maxLevels = 8) =>
         FindToolScript("ball_tracking.py", maxLevels);
+
+    /// <summary>Locates <c>tools/cue_detection.py</c> (cue ball and cue stick).</summary>
+    public static string? FindCueDetectorScript(int maxLevels = 8) =>
+        FindToolScript("cue_detection.py", maxLevels);
 
     /// <summary>
     /// Locates a Python tool by walking up from the app directory. Returns null when the app runs
