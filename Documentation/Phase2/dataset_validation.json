@@ -1,0 +1,242 @@
+{
+  "dataset_root": "/home/user/final",
+  "annotation_format": {
+    "kind": "roboflow_csv",
+    "files": [
+      "train/_annotations.csv",
+      "valid/_annotations.csv",
+      "test/_annotations.csv"
+    ],
+    "header": [
+      "filename",
+      "width",
+      "height",
+      "class",
+      "xmin",
+      "ymin",
+      "xmax",
+      "ymax"
+    ],
+    "coordinate_space": "absolute pixels (xmin,ymin,xmax,ymax)",
+    "one_row_per_box": true
+  },
+  "class_mapping": {
+    "ball": "one pool ball (cue or object ball)",
+    "collision": "contact/collision marker box (aim line contact point)"
+  },
+  "unlabelled_elements": [
+    "table_surface",
+    "cushion",
+    "boundary",
+    "pocket",
+    "cue"
+  ],
+  "splits": {
+    "train": {
+      "images": 1269,
+      "annotation_rows": 22655,
+      "images_with_annotations": 1263,
+      "classes": {
+        "ball": 21980,
+        "collision": 675
+      },
+      "ball_box_stats": {
+        "count": 21980,
+        "median_width": 32,
+        "median_height": 32,
+        "min_width": 22,
+        "max_width": 94
+      },
+      "collision_box_stats": {
+        "count": 675,
+        "median_width": 33,
+        "median_height": 33,
+        "min_width": 28,
+        "max_width": 60
+      },
+      "source_videos": {
+        "miniclip": 837,
+        "Screen-Recording": 318,
+        "THE-WORST": 114
+      },
+      "duplicate_content_count": 0
+    },
+    "valid": {
+      "images": 122,
+      "annotation_rows": 2316,
+      "images_with_annotations": 122,
+      "classes": {
+        "ball": 2244,
+        "collision": 72
+      },
+      "ball_box_stats": {
+        "count": 2244,
+        "median_width": 29,
+        "median_height": 29,
+        "min_width": 22,
+        "max_width": 83
+      },
+      "collision_box_stats": {
+        "count": 72,
+        "median_width": 33,
+        "median_height": 34,
+        "min_width": 28,
+        "max_width": 57
+      },
+      "source_videos": {
+        "miniclip": 77,
+        "Screen-Recording": 31,
+        "THE-WORST": 14
+      },
+      "duplicate_content_count": 0
+    },
+    "test": {
+      "images": 60,
+      "annotation_rows": 1115,
+      "images_with_annotations": 60,
+      "classes": {
+        "ball": 1077,
+        "collision": 38
+      },
+      "ball_box_stats": {
+        "count": 1077,
+        "median_width": 29,
+        "median_height": 29,
+        "min_width": 22,
+        "max_width": 56
+      },
+      "collision_box_stats": {
+        "count": 38,
+        "median_width": 31,
+        "median_height": 31,
+        "min_width": 28,
+        "max_width": 53
+      },
+      "source_videos": {
+        "miniclip": 42,
+        "Screen-Recording": 15,
+        "THE-WORST": 3
+      },
+      "duplicate_content_count": 0
+    }
+  },
+  "totals": {
+    "images": 1451,
+    "annotation_rows": 26086,
+    "classes": {
+      "ball": 25301,
+      "collision": 785
+    }
+  },
+  "checks": {
+    "image_dimension_check": true,
+    "content_hash_check": true,
+    "issue_counts_by_code": {
+      "blank_line": 6,
+      "image_without_annotation": 6
+    }
+  },
+  "summary": {
+    "status": "pass_with_warnings",
+    "errors": 0,
+    "warnings": 12
+  },
+  "issues": [
+    {
+      "severity": "warning",
+      "code": "blank_line",
+      "split": "train",
+      "detail": "blank row ignored",
+      "filename": null,
+      "line": 1516
+    },
+    {
+      "severity": "warning",
+      "code": "blank_line",
+      "split": "train",
+      "detail": "blank row ignored",
+      "filename": null,
+      "line": 5441
+    },
+    {
+      "severity": "warning",
+      "code": "blank_line",
+      "split": "train",
+      "detail": "blank row ignored",
+      "filename": null,
+      "line": 6759
+    },
+    {
+      "severity": "warning",
+      "code": "blank_line",
+      "split": "train",
+      "detail": "blank row ignored",
+      "filename": null,
+      "line": 19122
+    },
+    {
+      "severity": "warning",
+      "code": "blank_line",
+      "split": "train",
+      "detail": "blank row ignored",
+      "filename": null,
+      "line": 20118
+    },
+    {
+      "severity": "warning",
+      "code": "blank_line",
+      "split": "train",
+      "detail": "blank row ignored",
+      "filename": null,
+      "line": 21273
+    },
+    {
+      "severity": "warning",
+      "code": "image_without_annotation",
+      "split": "train",
+      "detail": "image has no annotation rows (empty label)",
+      "filename": "THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4-0010_jpg.rf.2c1728c26feed5909f820d6678acfd16.jpg",
+      "line": null
+    },
+    {
+      "severity": "warning",
+      "code": "image_without_annotation",
+      "split": "train",
+      "detail": "image has no annotation rows (empty label)",
+      "filename": "THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4-0010_jpg.rf.5ec64ed2b541a78d1ea8b91ff677bbbc.jpg",
+      "line": null
+    },
+    {
+      "severity": "warning",
+      "code": "image_without_annotation",
+      "split": "train",
+      "detail": "image has no annotation rows (empty label)",
+      "filename": "THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4-0010_jpg.rf.b177cfddbbf8c08aed819a0139662e74.jpg",
+      "line": null
+    },
+    {
+      "severity": "warning",
+      "code": "image_without_annotation",
+      "split": "train",
+      "detail": "image has no annotation rows (empty label)",
+      "filename": "THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4-0011_jpg.rf.5f29eda1c509d0a103f40aca9b9b665a.jpg",
+      "line": null
+    },
+    {
+      "severity": "warning",
+      "code": "image_without_annotation",
+      "split": "train",
+      "detail": "image has no annotation rows (empty label)",
+      "filename": "THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4-0011_jpg.rf.65486d114361395c1e19e559c88d43bf.jpg",
+      "line": null
+    },
+    {
+      "severity": "warning",
+      "code": "image_without_annotation",
+      "split": "train",
+      "detail": "image has no annotation rows (empty label)",
+      "filename": "THE-WORST-8-BALL-POOL-BREAK-OF-ALL-TIME-i-bet-you-will-laugh-_mp4-0011_jpg.rf.c508bdf8b7778d558dad8882f179c5f2.jpg",
+      "line": null
+    }
+  ]
+}
