@@ -6,8 +6,15 @@ Run from the overlay directory:
 
 There is no .NET SDK in the Linux development sandbox, so the C# side is verified statically:
 brace/paren balance, namespaces that are used but do not exist, members that are used but never
-declared, XAML handlers that have no code-behind method, and the test suites wired into the
-hand-rolled harness. This is not a compiler: a successful run is *not* a build.
+declared, XAML handlers that have no code-behind method (and take the wrong event-argument type),
+control names referenced from code-behind that no ``x:Name`` declares, and the test suites wired
+into the hand-rolled harness. This is not a compiler: a successful run is *not* a build.
+
+The control-name check only recognises names ending in a distinctive control suffix (Button, Check,
+Slider, Radio, Layer, Surface), and it ignores an all-caps member after the dot so framework enums
+such as MessageBoxButton.OK are not mistaken for controls. A typo that also breaks the suffix
+(PinLayr) or that targets a TextBlock name is a compile error this script cannot see, which is
+exactly why the Windows checklist exists.
 """
 import pathlib, re, sys, xml.etree.ElementTree as ET
 
@@ -22,6 +29,26 @@ info = []
 
 CRLF = b"\r\n"
 TAB = b"\t"
+
+# XAML event attributes this tree uses, and the handler signature WPF requires for each. A wrong
+# argument type is a compile error, and it is one a static scan can actually prove.
+EVENT_HANDLER_ARGS = {
+    "Click": "RoutedEventArgs",
+    "Checked": "RoutedEventArgs",
+    "Unchecked": "RoutedEventArgs",
+    "Loaded": "RoutedEventArgs",
+    "TextChanged": "TextChangedEventArgs",
+    "ValueChanged": "RoutedPropertyChangedEventArgs<double>",
+    "SizeChanged": "SizeChangedEventArgs",
+    "MouseLeftButtonDown": "MouseButtonEventArgs",
+    "MouseLeftButtonUp": "MouseButtonEventArgs",
+    "MouseRightButtonDown": "MouseButtonEventArgs",
+    "MouseMove": "MouseEventArgs",
+}
+
+# Only these suffixes are distinctive enough to mean "a control this window declared" without
+# colliding with a WPF type name (Canvas, Image, Grid ... are deliberately absent).
+CONTROL_NAME_SUFFIXES = ("Button", "Check", "Slider", "Radio", "Layer", "Surface")
 
 def strip_literals(text: str) -> str:
     """Remove string/char literals and comments so brace counting is meaningful."""
@@ -117,10 +144,20 @@ for f in xaml:
         problems.append(f"{f}: no code-behind")
         continue
     code_text = code_path.read_text(encoding="utf-8")
-    for handler in re.findall(
-            r'(?<![A-Za-z])(?:Click|Checked|Unchecked|ValueChanged|TextChanged)="(\w+)"', text):
+    for event, handler in re.findall(
+            r'(?<![A-Za-z])(%s)="(\w+)"' % "|".join(EVENT_HANDLER_ARGS), text):
         if f"{handler}(" not in code_text:
             problems.append(f"{f}: handler {handler} missing in {code_path.name}")
+            continue
+
+        expected = EVENT_HANDLER_ARGS[event]
+        signature = re.search(
+            rf"void\s+{handler}\s*\(\s*object\??\s+\w+\s*,\s*{re.escape(expected)}\s+\w+",
+            code_text)
+
+        if signature is None:
+            problems.append(
+                f"{f}: handler {handler} does not take (object sender, {expected} e)")
     cls = re.search(r'x:Class="([\w.]+)"', text)
     if cls:
         ns = cls.group(1).rsplit(".", 1)[0]
@@ -134,6 +171,25 @@ for f in xaml:
             used = re.search(rf"\b{name}\b|\b{name}_\w", code_text) is not None
             if re.search(rf"x:Name=\"{name}\"", text) and not used:
                 info.append(f"{f.name}: x:Name {name} is defined but not referenced in code-behind")
+
+        # The other direction: a control the code-behind uses but no x:Name declares. Renaming a
+        # widget in the XAML and forgetting one reference is a compile error, and a common one.
+        declared = set(re.findall(r'x:Name="(\w+)"', text))
+        suspects = set()
+
+        for suffix in CONTROL_NAME_SUFFIXES:
+            for name, member in re.findall(rf"\b(\w*{suffix})\s*\.\s*([A-Za-z_]\w*)", code_text):
+                # "MessageBoxButton.OK" is a framework enum, not a control this window declared: an
+                # all-caps member after the dot gives it away. Control members are PascalCase.
+                if member.isupper():
+                    continue
+
+                if name not in declared:
+                    suspects.add(name)
+
+        for name in sorted(suspects):
+            problems.append(
+                f"{code_path.name}: {name} is used but no x:Name in {f.name} declares it")
 
 # cross-file member usage for our own types
 object_members = {"Equals", "GetHashCode", "ToString", "GetType", "MemberwiseClone", "ReferenceEquals"}

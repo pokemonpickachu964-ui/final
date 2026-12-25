@@ -1074,3 +1074,106 @@ consolidation of nine phase sections, or a wider unit-test sweep of the Phase 2�
 (`baseline_detector.py` sits at 21 % because it is a training/evaluation script documented as a
 command, not a library). Neither changes any answer this repository gives. **The next useful step is
 the recording.**
+
+## Manual ball positions (cue and target)
+
+A second way to supply the two ball positions the application works with. If the detector is wrong,
+the table is not recognised, or you simply know where the balls are, you place them yourself: one
+click on a captured table image per ball. Detection stays available as a separate option, and the two
+sources are never mixed for the same ball.
+
+| Requested behaviour | Where it lives | What happens |
+|---|---|---|
+| Click or tap a point on the table image | `Views/BallPlacementWindow.xaml(.cs)` | One captured frame is displayed; a click on it is mapped to a frame pixel |
+| Assign the point to the cue ball or the target ball | the window's role radio buttons | The point is stored as the selected role |
+| Show the selected point clearly | `Rendering/ManualPositionSurface.cs` | Violet ring, crosshair and a `cue (manual)` chip; coral for the target. Drawn on the image and on the overlay |
+| Move, replace or clear a selection | click the same role again (moves), right-click (clears the selected role), or the Clear buttons | One position per role, never two |
+| Use the manual coordinates for the rest of the app | `Core/Selection/ManualBallPosition.cs`, `Core/Selection/PlacementCoordinateMapper.cs` | The stored frame pixel is projected to the overlay through the capture rectangle and the overlay DPI |
+| Do not run automatic detection for those balls | `BallPositionSet.BlocksAutomatic`, the control panel, `DetectCueAsync` | Cue detection is disabled *and* refuses to run, and a drawn cue claim is withdrawn |
+| Keep automatic detection as a separate option | the "Automatic detection" radio button | The detectors behave exactly as before; stored clicks are kept but not used and not drawn |
+| Say which mode is active and where a position came from | mode line, per-role text, overlay chips | "manual placement" / "automatic detection", plus `cue (manual)` / `target (manual)` on every marker |
+| Clicks map correctly across screen sizes | `PlacementCoordinateMapper` (pure functions, unit-tested) | One scale with letterbox offsets, so the same table point maps to the same frame pixel at any window size |
+
+### How a click becomes a position
+
+Three coordinate spaces are involved and none is assumed to match another:
+
+1. **the panel, in DIPs** — what a click reports, already scaled by WPF for the monitor DPI;
+2. **the captured frame, in pixels** — what the detector uses and what a manual position stores;
+3. **the overlay window, in DIPs** — where the marker is drawn, offset by the monitor origin and
+   divided by the overlay's own DPI scale.
+
+The frame is letterboxed into the panel with a single scale (`min(panel/frame)` on both axes) and
+centred, so:
+
+```
+frame pixel = (panel point - letterbox offset) / scale
+```
+
+A click in the empty band beside the image is **refused**, not clamped: it is not on the table, and
+clamping would place a ball against an edge nobody clicked. The frame-to-overlay step then derives
+the scaling from the capture rectangle rather than assuming 1:1, because a capture may be a scaled
+copy of the region. The tests pin the property that matters: the same table point maps to
+`(960, 540)` of a 1920x1080 frame from a 800x600 panel, a 1600x1200 panel and a 600x800 panel alike.
+
+### The rule: one source per ball
+
+While manual mode is active and a position exists for a ball, automatic detection does not supply it.
+That is enforced in three places rather than one: the `Detect cue` button is disabled, `DetectCueAsync`
+refuses to start and says why, and any cue claim already on screen is cleared when the click arrives.
+The target ball has no automatic detector at all — it exists only because you placed it.
+
+Nothing is inferred from the pair: no aim line, no contact point, no physics, no shot prediction and
+no target suggestion. The app marks where you put the balls and reports the provenance; the target
+ball is the one *you* designated.
+
+### Privacy
+
+The placement frame is a desktop screenshot. It is written to
+`%LOCALAPPDATA%\OverlayAssistant\placement\frames`, pruned to the 8 newest, deleted when the window
+closes and never written inside the repository. Positions themselves are not persisted — a coordinate
+means nothing without the frame it was clicked on — so they live for the session only.
+
+### Tests
+
+```powershell
+dotnet run --project .\overlay\tests\Overlay.Core.Tests\Overlay.Core.Tests.csproj -c Release
+```
+
+The new suite `BallPositionSelection` (`BallPositionTests.cs`, 141 assertion sites) covers the click
+store (place, move, clear one, clear all, one position per role), the source rules (which role is
+blocked for automatic detection and when), the mode switch keeping stored clicks, the validation
+refusals (NaN, off-frame, no frame size, no capture rectangle, unknown role, missing overlay), the
+letterbox fit and click mapping at four panel sizes, and the projection onto the overlay at two DPI
+scales with an offset origin and a scaled capture. **It has not been executed: this environment has
+no .NET SDK.** The expected numbers were computed twice, by hand and with an independent Python
+calculation, so the arithmetic is cross-checked even though the C# is not compiled.
+
+```bash
+cd overlay && python3 tools/check_static.py
+# cs=93 xaml=4 csproj=3 sln=1 namespaces=17 types=167 suites=24 -> static checks: OK
+```
+
+`check_static.py` gained two classes of check for this feature: every XAML event handler must exist
+*and take the right event-argument type*, and every control name used by a code-behind must be
+declared by an `x:Name` in its own XAML. Both were verified by injecting faults into a copy of the
+tree (a renamed handler, a changed `RoutedEventArgs`, a misspelled `PinLayer`): each was reported.
+The Python suite is untouched and still green (444 tests).
+
+### Not verified, and known limitations
+
+The WPF window has never been opened here. To verify on Windows:
+
+1. `dotnet build .\overlay\OverlayAssistant.sln -c Release` — expect 0 warnings, 0 errors.
+2. Run the app, press **Open placement window**, confirm the captured frame appears letterboxed.
+3. Resize the window and click the same ball again: the marker must stay on the same ball.
+4. Click in the grey band beside the image: the status line must refuse the click and place nothing.
+5. Place the cue ball: the overlay must show a violet crosshair chip `cue (manual)` on the ball, and
+   **Detect cue** must become disabled with the reason in the cue status text.
+6. Switch to **Automatic detection**: the markers must disappear, the cue button must re-enable, and
+   the stored clicks must still be listed as "stored but not in use".
+7. Close the window: `%LOCALAPPDATA%\OverlayAssistant\placement\frames` must be empty.
+
+Known limitation: markers are projected when they are placed, cleared or the mode changes. If the
+overlay is moved or the monitor layout changes afterwards, the markers stay at the old origin until
+the next of those actions; nothing re-projects them on a window move.

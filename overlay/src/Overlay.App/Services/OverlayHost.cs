@@ -8,6 +8,7 @@ using OverlayAssistant.App.Views;
 using OverlayAssistant.Core.Diagnostics;
 using OverlayAssistant.Core.Geometry;
 using OverlayAssistant.Core.Hotkeys;
+using OverlayAssistant.Core.Selection;
 using OverlayAssistant.Core.Settings;
 using OverlayAssistant.Core.Cue;
 using OverlayAssistant.Core.Events;
@@ -58,6 +59,9 @@ public sealed class OverlayHost : IDisposable
     /// <summary>Raised when the cue ball or the cue stick is shown or cleared.</summary>
     public event Action? CueChanged;
 
+    /// <summary>Raised when the manually placed ball positions are shown or cleared.</summary>
+    public event Action? ManualPositionsChanged;
+
     public event Action? EventsChanged;
 
     public event Action? HotkeysChanged;
@@ -73,6 +77,9 @@ public sealed class OverlayHost : IDisposable
 
     /// <summary>True while a cue ball or a cue stick is drawn on the overlay.</summary>
     public bool HasCue { get; private set; }
+
+    /// <summary>True while manual cue/target markers are drawn on the overlay.</summary>
+    public bool HasManualPositions { get; private set; }
 
     /// <summary>True when the session-history panel has something to show.</summary>
     public bool HasEventPanel { get; private set; }
@@ -396,6 +403,38 @@ public sealed class OverlayHost : IDisposable
         Overlay.ClearCue();
         HasCue = false;
         CueChanged?.Invoke();
+        StateChanged?.Invoke();
+    }
+
+    /// <summary>
+    /// Shows the manually placed cue-ball and target-ball markers, already projected to overlay
+    /// DIPs. The overlay is started if needed so a click is visible immediately.
+    /// </summary>
+    public void ShowManualPositions(IReadOnlyList<OverlayManualBall> positions, string caption)
+    {
+        if (positions is null || positions.Count == 0)
+        {
+            _log.Warn("Manual positions rejected: nothing was placed.");
+            return;
+        }
+
+        if (!IsRunning)
+        {
+            StartOverlay();
+        }
+
+        Overlay.ShowManualPositions(positions, caption);
+        HasManualPositions = true;
+        ManualPositionsChanged?.Invoke();
+        StateChanged?.Invoke();
+    }
+
+    /// <summary>Turns the manual markers off again, for example when automatic detection takes over.</summary>
+    public void ClearManualPositions()
+    {
+        Overlay.ClearManualPositions();
+        HasManualPositions = false;
+        ManualPositionsChanged?.Invoke();
         StateChanged?.Invoke();
     }
 

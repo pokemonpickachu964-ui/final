@@ -21,6 +21,8 @@
         <rendering:DetectionSurface x:Name="DetectionLayer" />
         <!-- Ball tracking output: tracked balls with ids inside the playable region. -->
         <rendering:TrackingSurface x:Name="TrackingLayer" />
+        <!-- Manually placed cue/target positions: user input, drawn with a crosshair. -->
+        <rendering:ManualPositionSurface x:Name="ManualLayer" />
         <!-- Cue output: the cue ball and the visible cue stick (confirmed vs uncertain). -->
         <rendering:CueSurface x:Name="CueLayer" />
         <!-- Session history: text only, in the corner, so it cannot read as a detection. -->

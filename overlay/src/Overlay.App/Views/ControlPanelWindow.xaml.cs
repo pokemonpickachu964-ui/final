@@ -12,6 +12,7 @@ using OverlayAssistant.Core.Detection;
 using OverlayAssistant.Core.Diagnostics;
 using OverlayAssistant.Core.Events;
 using OverlayAssistant.Core.Hotkeys;
+using OverlayAssistant.Core.Selection;
 using OverlayAssistant.Core.Tracking;
 
 namespace OverlayAssistant.App.Views;
@@ -32,6 +33,12 @@ public partial class ControlPanelWindow : Window
     private readonly BallTrackingService _ballTracking;
     private readonly CueDetectionService _cue;
     private readonly ShotEventService _events;
+    private readonly BallPlacementService _ballPlacement;
+
+    // The cue/target positions and which source supplies them. Shared with the placement window,
+    // which writes clicks into it; this panel decides what is drawn and what may run.
+    private readonly BallPositionSet _positions = new();
+    private BallPlacementWindow? _placementWindow;
     private readonly CancellationTokenSource _trackCancellation = new();
     private DispatcherTimer? _trackTimer;
     private bool _trackBusy;
@@ -52,7 +59,8 @@ public partial class ControlPanelWindow : Window
         TableDetectionService detection,
         BallTrackingService ballTracking,
         CueDetectionService cue,
-        ShotEventService events)
+        ShotEventService events,
+        BallPlacementService ballPlacement)
     {
         _host = host ?? throw new ArgumentNullException(nameof(host));
         _log = log ?? throw new ArgumentNullException(nameof(log));
@@ -60,6 +68,7 @@ public partial class ControlPanelWindow : Window
         _ballTracking = ballTracking ?? throw new ArgumentNullException(nameof(ballTracking));
         _cue = cue ?? throw new ArgumentNullException(nameof(cue));
         _events = events ?? throw new ArgumentNullException(nameof(events));
+        _ballPlacement = ballPlacement ?? throw new ArgumentNullException(nameof(ballPlacement));
 
         InitializeComponent();
 
@@ -104,6 +113,155 @@ public partial class ControlPanelWindow : Window
         CueLabelsCheck.IsChecked = _showCueLabels;
         EventPanelCheck.IsChecked = _showEventPanel;
         AutoEventCheck.IsChecked = _autoAnalyseEvents;
+        SyncPositionControls();
+    }
+
+    /// <summary>
+    /// Mirrors the position state into the widgets. Radio buttons raise Checked as soon as they are
+    /// set, so this is only ever called with <see cref="_suppressControlEvents"/> handled by the
+    /// caller.
+    /// </summary>
+    private void SyncPositionControls()
+    {
+        ManualModeRadio.IsChecked = _positions.Mode == BallPositionMode.Manual;
+        AutomaticModeRadio.IsChecked = _positions.Mode == BallPositionMode.Automatic;
+        OpenPlacementButton.Content = _placementWindow is null
+            ? "Open placement window"
+            : "Show placement window";
+        RenderPositionState();
+    }
+
+    /// <summary>Says which source is active and where every position came from.</summary>
+    private void RenderPositionState(string note = "")
+    {
+        var manual = _positions.Mode == BallPositionMode.Manual;
+
+        PositionModeText.Text = manual
+            ? "Active mode: manual placement - the cue ball and the target ball come from your clicks. " +
+              "Automatic detection does not supply them while they are placed."
+            : "Active mode: automatic detection - positions come from the cue detector and the tracker. " +
+              "Manual clicks are stored but not used and not drawn.";
+
+        ManualPositionsText.Text = note.Length == 0
+            ? _positions.Describe()
+            : $"{_positions.Describe()} | {note}";
+        ClearManualPositionsButton.IsEnabled = _positions.HasAny;
+        DetectCueButton.IsEnabled = !_positions.BlocksAutomatic(BallRole.Cue);
+    }
+
+    private void PositionModeRadio_Checked(object sender, RoutedEventArgs e)
+    {
+        if (_suppressControlEvents)
+        {
+            return;
+        }
+
+        var mode = ManualModeRadio.IsChecked == true
+            ? BallPositionMode.Manual
+            : BallPositionMode.Automatic;
+
+        if (_positions.Mode == mode)
+        {
+            return;
+        }
+
+        _positions.SetMode(mode);
+        var note = ApplyManualPositions();
+        RenderPositionState(note);
+        UpdateStateText();
+    }
+
+    private void OpenPlacementButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_placementWindow is not null)
+        {
+            _placementWindow.Activate();
+            return;
+        }
+
+        // Opening the window is an explicit request for manual positions.
+        if (_positions.Mode != BallPositionMode.Manual)
+        {
+            _positions.SetMode(BallPositionMode.Manual);
+            RenderPositionState(ApplyManualPositions());
+        }
+
+        var window = new BallPlacementWindow(_ballPlacement, _positions, _log) { Owner = this };
+        window.PositionsChanged += OnPlacementPositionsChanged;
+        window.Closed += (_, _) =>
+        {
+            window.PositionsChanged -= OnPlacementPositionsChanged;
+            _placementWindow = null;
+            SyncPositionControls();
+        };
+
+        _placementWindow = window;
+        window.Show();
+        SyncPositionControls();
+    }
+
+    private void OnPlacementPositionsChanged()
+    {
+        RenderPositionState(ApplyManualPositions());
+    }
+
+    /// <summary>
+    /// Projects the positions that are actually in force onto the overlay and shows them, or clears
+    /// the overlay when none are in force. Automatic output for a role a click now owns is cleared,
+    /// so two sources can never be on screen for the same ball.
+    /// </summary>
+    private string ApplyManualPositions()
+    {
+        var active = _positions.ActivePositions;
+        var note = string.Empty;
+
+        if (active.Count == 0)
+        {
+            _host.ClearManualPositions();
+        }
+        else if (!PlacementCoordinateMapper.TryProjectAll(
+                     active,
+                     _host.OverlayBounds,
+                     _host.OverlayDpiScale,
+                     out var balls,
+                     out var error))
+        {
+            _host.ClearManualPositions();
+            note = $"not drawn: {error}";
+        }
+        else
+        {
+            _host.ShowManualPositions(balls, PlacementCoordinateMapper.DescribeCaption(active));
+        }
+
+        if (_positions.BlocksAutomatic(BallRole.Cue))
+        {
+            // The cue ball is now a manual position: the detector's claim is withdrawn, not merged.
+            if (_host.HasCue)
+            {
+                _host.ClearCue();
+            }
+
+            CueStatusText.Text = _positions.DescribeAutomaticBlock(BallRole.Cue);
+        }
+
+        return note;
+    }
+
+    private static string Append(string first, string second) =>
+        first.Length == 0 ? second : $"{first}; {second}";
+
+    private void ClearManualPositionsButton_Click(object sender, RoutedEventArgs e)
+    {
+        var removed = _positions.ClearAll();
+        var note = ApplyManualPositions();
+
+        RenderPositionState(removed == 0
+            ? Append(note, "there was nothing to clear.")
+            : Append(
+                note,
+                $"{removed} manual position{(removed == 1 ? string.Empty : "s")} cleared; " +
+                "automatic detection is available for those balls again."));
     }
 
     private void OnHostStateChanged()
@@ -665,6 +823,14 @@ public partial class ControlPanelWindow : Window
             return;
         }
 
+        if (_positions.BlocksAutomatic(BallRole.Cue))
+        {
+            // Defence in depth: the button is disabled too, but no path may run the detector for a
+            // ball the person placed by hand.
+            CueStatusText.Text = _positions.DescribeAutomaticBlock(BallRole.Cue);
+            return;
+        }
+
         if (!_cue.IsConfigured)
         {
             CueStatusText.Text = "Cue detection is not configured: run from a repository " +
@@ -697,7 +863,7 @@ public partial class ControlPanelWindow : Window
         finally
         {
             _cueBusy = false;
-            DetectCueButton.IsEnabled = true;
+            DetectCueButton.IsEnabled = !_positions.BlocksAutomatic(BallRole.Cue);
         }
     }
 

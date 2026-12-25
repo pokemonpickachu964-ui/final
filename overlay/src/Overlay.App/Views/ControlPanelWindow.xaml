@@ -113,6 +113,49 @@
                 </StackPanel>
             </GroupBox>
 
+            <GroupBox Header="Ball positions (manual vs automatic)" Margin="0,0,0,8">
+                <StackPanel Margin="6">
+                    <TextBlock FontSize="11"
+                               Foreground="#555555"
+                               TextWrapping="Wrap"
+                               Text="Positions come from your clicks or from the detectors, never both for the same ball. Manual placement shows one captured frame: click it to mark the cue ball and the target ball, click again to move one, and clear them individually. While a manual position is in use, automatic detection does not supply that ball. The target ball is the one YOU designate - no direction, contact point or prediction is produced." />
+                    <WrapPanel Margin="0,6,0,0">
+                        <RadioButton x:Name="ManualModeRadio"
+                                     Content="Manual placement"
+                                     GroupName="PositionMode"
+                                     Margin="0,0,16,4"
+                                     Checked="PositionModeRadio_Checked" />
+                        <RadioButton x:Name="AutomaticModeRadio"
+                                     Content="Automatic detection"
+                                     GroupName="PositionMode"
+                                     Margin="0,0,16,4"
+                                     Checked="PositionModeRadio_Checked" />
+                    </WrapPanel>
+                    <UniformGrid Columns="2" Margin="0,2,0,0">
+                        <Button x:Name="OpenPlacementButton"
+                                Content="Open placement window"
+                                Margin="0,0,4,0"
+                                Padding="6"
+                                Click="OpenPlacementButton_Click" />
+                        <Button x:Name="ClearManualPositionsButton"
+                                Content="Clear manual positions"
+                                Margin="4,0,0,0"
+                                Padding="6"
+                                Click="ClearManualPositionsButton_Click" />
+                    </UniformGrid>
+                    <TextBlock x:Name="PositionModeText"
+                               Margin="0,6,0,0"
+                               FontSize="11"
+                               TextWrapping="Wrap"
+                               Text="Position mode unavailable." />
+                    <TextBlock x:Name="ManualPositionsText"
+                               Margin="0,4,0,0"
+                               FontSize="11"
+                               TextWrapping="Wrap"
+                               Text="" />
+                </StackPanel>
+            </GroupBox>
+
             <GroupBox Header="Ball detection &amp; tracking" Margin="0,0,0,8">
                 <StackPanel Margin="6">
                     <TextBlock FontSize="11"

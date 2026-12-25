@@ -9,6 +9,7 @@ using OverlayAssistant.Core.Cue;
 using OverlayAssistant.Core.Diagnostics;
 using OverlayAssistant.Core.Events;
 using OverlayAssistant.Core.Geometry;
+using OverlayAssistant.Core.Selection;
 using OverlayAssistant.Core.Settings;
 using OverlayAssistant.Core.Tracking;
 
@@ -226,6 +227,30 @@ public partial class OverlayWindow : Window
     }
 
     /// <summary>
+    /// Shows the cue-ball and target-ball positions a person placed by clicking. An empty list is
+    /// refused rather than drawn, so switching the source to automatic leaves nothing stale behind.
+    /// </summary>
+    public void ShowManualPositions(IReadOnlyList<OverlayManualBall> positions, string caption)
+    {
+        if (positions is null || positions.Count == 0)
+        {
+            _log.Warn("Manual positions draw requested without a position; nothing was drawn.");
+            return;
+        }
+
+        ManualLayer.Show(positions, caption, DpiScale);
+        UpdateCalibrationVisibility();
+        _log.Info("Manual ball positions drawn.", caption);
+    }
+
+    /// <summary>Removes the manual markers; the test layer returns only if nothing else is shown.</summary>
+    public void ClearManualPositions()
+    {
+        ManualLayer.Clear();
+        UpdateCalibrationVisibility();
+    }
+
+    /// <summary>
     /// Shows the cue ball and the visible cue stick. A cue with neither part is refused rather
     /// than drawn, so a failed frame cannot look like a confirmed cue.
     /// </summary>
@@ -310,6 +335,8 @@ public partial class OverlayWindow : Window
 
     public bool HasCue => CueLayer.HasCue;
 
+    public bool HasManualPositions => ManualLayer.HasPositions;
+
     /// <summary>
     /// The calibration test layer is a UI fixture, so it is visible only when neither detection nor
     /// tracking output is on screen - debug visuals never mix with real results.
@@ -317,7 +344,7 @@ public partial class OverlayWindow : Window
     private void UpdateCalibrationVisibility()
     {
         var hideFixture = DetectionLayer.HasBoundary || TrackingLayer.HasBalls || CueLayer.HasCue ||
-                          EventLayer.HasEntries;
+                          ManualLayer.HasPositions || EventLayer.HasEntries;
         Surface.Visibility = hideFixture ? Visibility.Collapsed : Visibility.Visible;
 
         if (!hideFixture)

@@ -26,6 +26,12 @@ public static class AppPaths
     /// <summary>Captured frames handed to the cue detector (never inside the repository).</summary>
     public static string CueDirectory => Path.Combine(BaseDirectory, "cue");
 
+    /// <summary>
+    /// The single frame shown in the manual placement window (never inside the repository). It is
+    /// deleted when that window closes.
+    /// </summary>
+    public static string PlacementDirectory => Path.Combine(BaseDirectory, "placement");
+
     /// <summary>Buffered tracking windows handed to the shot-event detector.</summary>
     public static string EventDirectory => Path.Combine(BaseDirectory, "events");
 

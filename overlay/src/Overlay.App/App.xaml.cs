@@ -52,8 +52,9 @@ public partial class App : Application
             var ballTracking = new BallTrackingService(_log);
             var cue = new CueDetectionService(_log);
             var events = new ShotEventService(_log);
+            var ballPlacement = new BallPlacementService(_log);
             var panel = new ControlPanelWindow(
-                _host, _memoryLog, detection, ballTracking, cue, events);
+                _host, _memoryLog, detection, ballTracking, cue, events, ballPlacement);
             MainWindow = panel;
             panel.Show();
 

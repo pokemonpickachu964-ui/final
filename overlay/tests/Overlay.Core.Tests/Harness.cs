@@ -133,6 +133,7 @@ public static class Program
             ("ShotEventParsing", ShotEventParsingTests.Run),
             ("ShotEventClient", ShotEventClientTests.Run),
             ("SessionLog", SessionLogTests.Run),
+            ("BallPositionSelection", BallPositionTests.Run),
         };
 
         foreach (var suite in suites)
