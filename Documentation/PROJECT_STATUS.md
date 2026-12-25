@@ -192,3 +192,141 @@ substitute for a real build.
 frames, and keep detection out of scope. The overlay window, hotkeys, DPI handling and control
 panel are already in place and should not need rework; the first task is still to complete the
 Windows verification checklist above so the shell is proven before layering capture on it.
+
+---
+
+## 9. Phase 6 — screen capture and playable-boundary detection
+
+Scope for this phase: **capture and table detection only**. No ball tracking, no physics, no shot
+prediction, no gameplay input.
+
+### Architecture (capture and detection are separate components)
+
+```
+GDI BitBlt + DIB section  ->  PNG frame            (App, Windows-only, UNVERIFIED)
+        |                                            overlay/src/Overlay.App/Interop/GdiScreenCapture.cs
+        v
+tools/table_detection.py  ->  JSON payload         (single detection implementation, Python)
+        |                    status / confidence / boundary / timestamps / diagnostics
+        v
+TableDetectorClient       ->  TableDetectionResult  (Overlay.Core, parses + validates the payload)
+        |
+        v
+DetectionOverlayGeometry  ->  overlay DIP corners  (Overlay.Core, pure maths)
+        |
+        v
+OverlayHost / DetectionSurface -> amber quad + caption (App; calibration layer hidden meanwhile)
+```
+
+The detector is **not** re-implemented in C#: the desktop shell builds a command line, reads the
+JSON and validates it. `TableDetectionCoordinator` refuses to run detection at all when the capture
+did not produce a frame, and the payload parser rejects a `not_found` payload that still carries
+corners — so a broken detector cannot paint a boundary.
+
+### Files added in this phase
+
+| File | Role |
+|---|---|
+| `tools/table_detection.py` | Capture-free detector: colour models, gates, scoring, debug renderer, CLI (`--input/--json/--debug-png/--config/--min-confidence/--captured-at`), exit codes 0/2/3. Reuses the frozen detector's `teal_felt` / `orange_table` models and `order_quad` (read-only import; `tools/baseline_detector.py` untouched). |
+| `tests/test_table_detection.py` | 38 tests: surface colours, lighting, scaling, perspective/rotation, negatives, invalid input, configuration, result contract, debug rendering, CLI integration. |
+| `overlay/src/Overlay.Core/Detection/*` | `TableDetectionResult` + status vocabulary, `TableDetectionParser`, `TableDetectorOptions` (argument builder + validation), `ITableDetectorRunner` + `ProcessTableDetectorRunner`, `TableDetectorClient`, `TableDetectionCoordinator`, `DetectionOverlayGeometry`. |
+| `overlay/src/Overlay.Core/Capture/*` | `ScreenCaptureRequest`/`ScreenCaptureOutcome`/`IScreenCaptureService`, `CaptureRegionResolver` (monitor/region validation, clipping, display-change detection). |
+| `overlay/src/Overlay.App/Interop/GdiScreenCapture.cs` | GDI capture to PNG (BitBlt + 32-bit DIB + `PngBitmapEncoder`). **Unverified on Windows.** |
+| `overlay/src/Overlay.App/Interop/MonitorInterop.cs` | `EnumDisplayMonitors` → monitor bounds, primary first. **Unverified on Windows.** |
+| `overlay/src/Overlay.App/Services/TableDetectionService.cs` | Working directory, capture-frame housekeeping, default options, coordinator wiring. |
+| `overlay/src/Overlay.App/Rendering/DetectionSurface.cs` | Draws the detected quad; renders nothing when there is no boundary. |
+| `overlay/tests/Overlay.Core.Tests/{TableDetectionParsing,TableDetectorClient,CaptureRegionResolver,TableDetectionCoordinator,DetectionOverlayGeometry}Tests.cs`, `DetectionFakes.cs` | 5 new suites (never executed here — no .NET SDK). |
+| `Overlay.App` / `Overlay.Core` edits | `NativeMethods` GDI/monitor P/Invokes, `AppPaths.FindDetectorScript`, `OverlayHost.ShowDetection/ClearDetection/OverlayBounds/OverlayDpiScale`, `OverlayWindow.ShowDetection/ClearDetection`, control-panel "Table detection" group (detect / clear / cancel + status text). |
+
+### Detector behaviour, measured in this environment
+
+Synthetic fixtures only: flat cloth polygon, 4 % darker rail, four corner pockets, Gaussian noise
+σ = 3. Confidence = 0.28·fill + 0.25·edge support + 0.19·area + 0.16·aspect + 0.12·uniformity,
+with hard gates (fill ≥ 0.55, edge support ≥ 0.15, interior uniformity ≥ 0.45, aspect 1.15–3.0,
+area 5–98 % of the frame) applied before the score. Default `min_confidence` = 0.45.
+
+| Case (640×480) | Status | Confidence | Max corner error |
+|---|---|---|---|
+| Teal cloth | found | 0.872 | 3.2 px |
+| Bright green cloth | found | 0.867 | 0.0 px |
+| Wooden / orange table | found | 0.868 | 0.0 px |
+| Blue cloth | found | 0.889 | 3.4 px |
+| Red cloth | found | 0.876 | 0.0 px |
+| Purple cloth | found | 0.873 | 0.0 px |
+| Lighting ×0.45 / ×0.8 / ×1.6 (teal) | found | 0.864 / 0.871 / 0.836 | 0.0 / 6.2 / 1.0 px |
+| 320×180 / 1920×1080 (teal) | found | 0.921 / 0.907 | 3.1 / 0.0 px |
+| Perspective trapezoid | found | 0.848 | 5.7 px |
+| Rotated 10° | found | 0.890 | 2.0 px |
+| Random noise | **not_found** | 0.436 (informational) | — |
+| Flat mid-grey / flat dark / grey cloth | **not_found** | 0.000 | — |
+| Cloth patch below the area floor | **not_found** | 0.000 | — |
+| Desktop-style UI mock | **not_found** | 0.000 | — |
+
+Executed commands and results:
+
+| Check | Command | Result |
+|---|---|---|
+| New detector tests | `python3 -m unittest tests.test_table_detection -v` | **38 tests, OK** |
+| Whole Python suite | `python3 -m unittest discover -s tests -p 'test_*.py'` | **73 tests, OK** (35 pre-existing + 38 new) |
+| CLI, found frame (purple, 640×480) | `python3 tools/table_detection.py --input frame.png --json out.json --debug-png debug.png --captured-at 2026-12-25T10:00:00.000+00:00` | exit **0**, `found`, confidence 0.908, 4 corners, `captured_at` echoed, debug PNG written |
+| CLI, no table | same, white UI-style frame | exit **2**, `not_found` |
+| CLI, unreadable input | `--input missing.png` | exit **3**, `invalid_input` |
+| C++ menu regression | `g++ … tests/menu_state_test.cpp …  && /tmp/menu_state_test` | **56 checks, 0 failures** |
+| C# static review (no SDK here) | custom checker over `overlay/` | 42 `.cs`, 3 `.xaml`, 3 `.csproj`, 1 `.sln`, 77 types, 11 test suites wired; XML parses, XAML handlers exist, namespaces/usings resolve, brace/paren balance, own-type members resolve — **OK** |
+
+### Supported conditions (what the tests actually show)
+
+- Surface colours: teal, bright green, wooden/orange, blue, red, purple (saturated cloth).
+- Frame sizes 320×180 … 1920×1080 at 100 % scale; frame must be ≥ 64 px per side.
+- Brightness 0.45× … 1.6× of the fixture colour, plus a horizontal 0.65–1.15 gradient.
+- Axis-aligned, rotated (10°) and perspective (trapezoid) tables.
+- Cloth filling 5–98 % of the frame.
+
+### Known limitations
+
+- **No real screenshots or in-game frames were tested.** Every number above is synthetic; nothing
+  is claimed about 8 Ball Pool's actual table, HUD, cue-ball overlay or background.
+- Only saturated cloth colours are supported. Grey, white, beige, black and desaturated cloth is
+  reported as `not_found` by design (no colour model matches it).
+- A rail whose hue falls inside a cloth model's range widens the mask slightly (blue cloth over a
+  brown rail: 3.4 px corner error instead of 0 px).
+- Strong perspective is the weakest case: 5.7 px corner error at 640 px width, ~0.9 % of width.
+- Occlusion (balls racked on the cushion, cue overlay, HUD banners over the cloth) is not handled.
+- The overlay currently captures the **primary monitor only**; monitor selection and an explicit
+  region exist in the API (`ScreenCaptureRequest.ForMonitor/ForRegion`) but have no UI yet.
+- Detection needs Python + numpy + opencv at runtime; the shell reports a configuration error
+  instead of a detection when the interpreter or script is missing.
+
+### Windows behaviour that remains unverified
+
+Everything in `overlay/src/Overlay.App` added here is **unverified**: GDI capture, the DIB section
+and PNG encoding, monitor enumeration/ordering, physical-pixel coordinates on mixed-DPI setups,
+process creation/killing of the detector, cancellation timing, and the amber detection overlay.
+No `dotnet`/MSVC exists in this environment, so the C# was only statically reviewed.
+
+### Windows verification checklist for this phase
+
+1. `dotnet build .\overlay\OverlayAssistant.sln -c Release` — expect success; record warnings.
+2. `dotnet run --project .\overlay\tests\Overlay.Core.Tests\Overlay.Core.Tests.csproj -c Release`
+   — expect `RESULT: PASS` (11 suites) and exit code 0.
+3. `python -m pip install numpy opencv-python`, then
+   `python tools\table_detection.py --input <any png> --json out.json` — expect exit 0/2 (never a
+   traceback) and a JSON file.
+4. Launch the app, click **Capture & detect** with a pool table (or the painted fixture) visible.
+   Expect: amber quad on the table, caption with confidence, calibration visuals hidden, a frame and
+   a `*.debug.png` under `%LOCALAPPDATA%\OverlayAssistant\captures\`.
+5. Repeat with a desktop with no table: expect **not found** text, no quad, and the calibration layer
+   back after **Clear detection**.
+6. Kill/rename `python` or the script and repeat: expect a *processing/configuration error* message,
+   never "not found" and never a drawn boundary.
+7. Press **Cancel** during a capture and during a detection; confirm the overlay ends up with no quad.
+8. 125 % / 150 % DPI and a secondary monitor: confirm the drawn quad still lands on the table
+   (this exercises `DetectionOverlayGeometry` against real coordinates).
+9. Change the resolution while a detection is displayed; confirm no crash and a fresh capture uses
+   the new bounds.
+
+### Recommended next phase
+
+First run the Windows checklist above — capture, monitor enumeration and the overlay projection are
+the parts that cannot be proven here. Then extend detection (HUD-aware region selection, cushion
+occlusion, real-frame tuning) before any ball tracking, physics or shot prediction.

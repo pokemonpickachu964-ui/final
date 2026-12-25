@@ -81,6 +81,38 @@
                 </StackPanel>
             </GroupBox>
 
+            <GroupBox Header="Table detection" Margin="0,0,0,8">
+                <StackPanel Margin="6">
+                    <TextBlock FontSize="11"
+                               Foreground="#555555"
+                               TextWrapping="Wrap"
+                               Text="Captures the primary monitor with GDI, then runs tools/table_detection.py on that frame. A detected boundary is drawn in amber; the calibration test layer is hidden while it is shown." />
+                    <UniformGrid Columns="2" Margin="0,6,0,0">
+                        <Button x:Name="DetectTableButton"
+                                Content="Capture &amp; detect"
+                                Margin="0,0,4,0"
+                                Padding="6"
+                                Click="DetectTableButton_Click" />
+                        <Button x:Name="ClearDetectionButton"
+                                Content="Clear detection"
+                                Margin="4,0,0,0"
+                                Padding="6"
+                                Click="ClearDetectionButton_Click" />
+                    </UniformGrid>
+                    <Button x:Name="CancelDetectionButton"
+                            Content="Cancel capture / detection"
+                            Margin="0,6,0,0"
+                            Padding="6"
+                            IsEnabled="False"
+                            Click="CancelDetectionButton_Click" />
+                    <TextBlock x:Name="DetectionStatusText"
+                               Margin="0,6,0,0"
+                               FontSize="11"
+                               TextWrapping="Wrap"
+                               Text="No detection has run yet." />
+                </StackPanel>
+            </GroupBox>
+
             <GroupBox Header="Hotkeys" Margin="0,0,0,8">
                 <StackPanel Margin="6">
                     <TextBlock Text="Show / hide overlay" FontSize="11" />

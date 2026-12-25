@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
@@ -159,6 +160,33 @@ public partial class OverlayWindow : Window
             }
         }
     }
+
+    /// <summary>
+    /// Shows a detected boundary. The calibration test layer is hidden first so detection output
+    /// and calibration visuals are never on screen together.
+    /// </summary>
+    public void ShowDetection(IReadOnlyList<PhysicalPoint> overlayPoints, string caption)
+    {
+        if (overlayPoints is null || overlayPoints.Count != 4)
+        {
+            _log.Warn("A detection boundary needs four projected corners; nothing was drawn.");
+            return;
+        }
+
+        Surface.Visibility = Visibility.Collapsed;
+        DetectionLayer.Show(overlayPoints, caption, DpiScale);
+        _log.Info("Detection boundary drawn.", caption);
+    }
+
+    /// <summary>Removes the detection boundary and restores the calibration test layer.</summary>
+    public void ClearDetection()
+    {
+        DetectionLayer.Clear();
+        Surface.Visibility = Visibility.Visible;
+        Surface.Refresh(DpiScale);
+    }
+
+    public bool HasDetectionBoundary => DetectionLayer.HasBoundary;
 
     public void RefreshSurface()
     {

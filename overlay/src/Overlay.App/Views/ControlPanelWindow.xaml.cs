@@ -1,7 +1,10 @@
 using System;
 using System.Text;
+using System.Threading;
 using System.Windows;
 using OverlayAssistant.App.Services;
+using OverlayAssistant.Core.Capture;
+using OverlayAssistant.Core.Detection;
 using OverlayAssistant.Core.Diagnostics;
 using OverlayAssistant.Core.Hotkeys;
 
@@ -17,14 +20,17 @@ public partial class ControlPanelWindow : Window
 
     private readonly OverlayHost _host;
     private readonly InMemoryLogSink _log;
+    private readonly TableDetectionService _detection;
+    private CancellationTokenSource? _detectionCancellation;
     // Starts suppressed so control events raised inside InitializeComponent cannot
     // overwrite the settings that were just loaded from disk.
     private bool _suppressControlEvents = true;
 
-    public ControlPanelWindow(OverlayHost host, InMemoryLogSink log)
+    public ControlPanelWindow(OverlayHost host, InMemoryLogSink log, TableDetectionService detection)
     {
         _host = host ?? throw new ArgumentNullException(nameof(host));
         _log = log ?? throw new ArgumentNullException(nameof(log));
+        _detection = detection ?? throw new ArgumentNullException(nameof(detection));
 
         InitializeComponent();
 
@@ -39,6 +45,7 @@ public partial class ControlPanelWindow : Window
 
         Closed += (_, _) =>
         {
+            _detectionCancellation?.Cancel();
             _host.StateChanged -= OnHostStateChanged;
             _host.HotkeysChanged -= OnHotkeysChanged;
             _log.EntryWritten -= OnLogEntryWritten;
@@ -192,6 +199,98 @@ public partial class ControlPanelWindow : Window
     private void NudgeUp_Click(object sender, RoutedEventArgs e) => Nudge(0, -NudgeStepDips);
 
     private void NudgeDown_Click(object sender, RoutedEventArgs e) => Nudge(0, NudgeStepDips);
+
+    private async void DetectTableButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_detectionCancellation is not null)
+        {
+            return;
+        }
+
+        if (!_detection.IsConfigured)
+        {
+            DetectionStatusText.Text = "Detection is not configured: run from a repository checkout " +
+                                      "with Python available, or set OVERLAY_DETECTOR_PYTHON.";
+            return;
+        }
+
+        _detectionCancellation = new CancellationTokenSource();
+        DetectTableButton.IsEnabled = false;
+        ClearDetectionButton.IsEnabled = false;
+        CancelDetectionButton.IsEnabled = true;
+        DetectionStatusText.Text = "Capturing the primary monitor and running the detector...";
+
+        try
+        {
+            var run = await _detection
+                .CaptureAndDetectAsync(ScreenCaptureRequest.PrimaryMonitor(), _detectionCancellation.Token)
+                .ConfigureAwait(true);
+
+            ApplyDetectionRun(run);
+        }
+        catch (OperationCanceledException)
+        {
+            _host.ClearDetection();
+            DetectionStatusText.Text = "Capture/detection cancelled.";
+        }
+        catch (Exception ex)
+        {
+            // A broken run must never leave a stale boundary on the desktop.
+            _host.ClearDetection();
+            DetectionStatusText.Text = $"Detection failed: {ex.Message}";
+        }
+        finally
+        {
+            _detectionCancellation.Dispose();
+            _detectionCancellation = null;
+            DetectTableButton.IsEnabled = true;
+            ClearDetectionButton.IsEnabled = true;
+            CancelDetectionButton.IsEnabled = false;
+        }
+    }
+
+    private void ApplyDetectionRun(TableDetectionRun run)
+    {
+        DetectionStatusText.Text = run.Describe();
+
+        if (!run.Detected || run.Detection is null)
+        {
+            // "not found" and "capture/processing error" both clear the overlay; the text says which.
+            _host.ClearDetection();
+            return;
+        }
+
+        var projected = DetectionOverlayGeometry.TryProject(
+            run.Detection,
+            run.Capture.CapturedBounds,
+            run.Capture.PixelWidth,
+            run.Capture.PixelHeight,
+            _host.OverlayBounds,
+            _host.OverlayDpiScale,
+            out var overlayPoints,
+            out var projectionError);
+
+        if (!projected)
+        {
+            _host.ClearDetection();
+            DetectionStatusText.Text = $"{run.Describe()} | boundary not drawn: {projectionError}";
+            return;
+        }
+
+        _host.ShowDetection(overlayPoints, DetectionOverlayGeometry.DescribeCaption(run.Detection));
+    }
+
+    private void ClearDetectionButton_Click(object sender, RoutedEventArgs e)
+    {
+        _host.ClearDetection();
+        DetectionStatusText.Text = "Detection cleared; no boundary is drawn.";
+    }
+
+    private void CancelDetectionButton_Click(object sender, RoutedEventArgs e)
+    {
+        _detectionCancellation?.Cancel();
+        DetectionStatusText.Text = "Cancelling capture/detection...";
+    }
 
     private void Nudge(double deltaX, double deltaY)
     {

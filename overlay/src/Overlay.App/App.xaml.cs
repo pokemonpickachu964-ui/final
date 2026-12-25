@@ -48,7 +48,8 @@ public partial class App : Application
 
             _host = new OverlayHost(settings, _log, store);
 
-            var panel = new ControlPanelWindow(_host, _memoryLog);
+            var detection = new TableDetectionService(_log);
+            var panel = new ControlPanelWindow(_host, _memoryLog, detection);
             MainWindow = panel;
             panel.Show();
 

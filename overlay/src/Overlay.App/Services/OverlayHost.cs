@@ -46,10 +46,22 @@ public sealed class OverlayHost : IDisposable
 
     public event Action? StateChanged;
 
+    /// <summary>Raised when a detection boundary is shown or cleared.</summary>
+    public event Action? DetectionChanged;
+
     public event Action? HotkeysChanged;
 
     public IReadOnlyList<HotkeyRegistrationResult> LastHotkeyResults { get; private set; } =
         Array.Empty<HotkeyRegistrationResult>();
+
+    /// <summary>True while a detection boundary is drawn on the overlay.</summary>
+    public bool HasDetection { get; private set; }
+
+    /// <summary>Physical bounds the overlay currently covers, used to project detections.</summary>
+    public PhysicalRect OverlayBounds => Overlay.PhysicalBounds;
+
+    /// <summary>DPI scale of the monitor the overlay sits on.</summary>
+    public double OverlayDpiScale => Overlay.DpiScale;
 
     /// <summary>Registers hotkeys on the given window and prepares the overlay placement.</summary>
     public void Initialize(IntPtr hotkeyWindowHandle)
@@ -266,6 +278,37 @@ public sealed class OverlayHost : IDisposable
             Settings.ClickThrough ? "on" : "off",
             Settings.PositionLocked ? "on" : "off",
             Settings.Opacity);
+    }
+
+    /// <summary>
+    /// Shows a detection boundary that was already projected to overlay DIPs. The overlay is
+    /// started if needed, because a detected table should be visible immediately.
+    /// </summary>
+    public void ShowDetection(IReadOnlyList<PhysicalPoint> overlayPoints, string caption)
+    {
+        if (overlayPoints is null || overlayPoints.Count != 4)
+        {
+            _log.Warn("Detection boundary rejected: it does not have four corners.");
+            return;
+        }
+
+        if (!IsRunning)
+        {
+            StartOverlay();
+        }
+
+        Overlay.ShowDetection(overlayPoints, caption);
+        HasDetection = true;
+        DetectionChanged?.Invoke();
+        StateChanged?.Invoke();
+    }
+
+    public void ClearDetection()
+    {
+        Overlay.ClearDetection();
+        HasDetection = false;
+        DetectionChanged?.Invoke();
+        StateChanged?.Invoke();
     }
 
     public void Dispose()

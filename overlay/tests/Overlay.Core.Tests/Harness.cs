@@ -116,6 +116,11 @@ public static class Program
             ("HotkeySpec", HotkeySpecTests.Run),
             ("HotkeyService", HotkeyServiceTests.Run),
             ("CalibrationGeometry", CalibrationGeometryTests.Run),
+            ("TableDetectionParsing", TableDetectionParsingTests.Run),
+            ("TableDetectorClient", TableDetectorClientTests.Run),
+            ("CaptureRegionResolver", CaptureRegionResolverTests.Run),
+            ("TableDetectionCoordinator", TableDetectionCoordinatorTests.Run),
+            ("DetectionOverlayGeometry", DetectionOverlayGeometryTests.Run),
         };
 
         foreach (var suite in suites)

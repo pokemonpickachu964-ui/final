@@ -14,5 +14,10 @@
         SnapsToDevicePixels="True"
         UseLayoutRounding="False"
         Focusable="False">
-    <rendering:CalibrationSurface x:Name="Surface" />
+    <Grid>
+        <!-- UI test layer (calibration visuals). Hidden whenever a detection boundary is shown. -->
+        <rendering:CalibrationSurface x:Name="Surface" />
+        <!-- Detection output. Draws nothing until a detection actually found a boundary. -->
+        <rendering:DetectionSurface x:Name="DetectionLayer" />
+    </Grid>
 </Window>

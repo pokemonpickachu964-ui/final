@@ -118,4 +118,91 @@ internal static class NativeMethods
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static extern bool DestroyIcon(IntPtr icon);
+
+    // --------------------------------------------------------------------- //
+    // Screen capture (GDI). Read-only desktop capture for the table detector:
+    // no process access, no injection, no input synthesis.
+    // --------------------------------------------------------------------- //
+    internal const uint Srccopy = 0x00CC0020;
+
+    internal const uint DibRgbColors = 0;
+
+    internal const int BiRgb = 0;
+
+    internal const uint MonitorInfoPrimary = 1;
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct BitmapInfoHeader
+    {
+        internal int Size;
+        internal int Width;
+        internal int Height;
+        internal short Planes;
+        internal short BitCount;
+        internal int Compression;
+        internal int SizeImage;
+        internal int XPelsPerMeter;
+        internal int YPelsPerMeter;
+        internal int ClrUsed;
+        internal int ClrImportant;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct BitmapInfo
+    {
+        internal BitmapInfoHeader Header;
+        internal int Colors;
+    }
+
+    internal delegate bool MonitorEnumProc(IntPtr monitor, IntPtr deviceContext, ref Rect rect, IntPtr data);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    internal static extern IntPtr GetDC(IntPtr window);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    internal static extern int ReleaseDC(IntPtr window, IntPtr deviceContext);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool EnumDisplayMonitors(
+        IntPtr deviceContext,
+        IntPtr clip,
+        MonitorEnumProc callback,
+        IntPtr data);
+
+    [DllImport("gdi32.dll", SetLastError = true)]
+    internal static extern IntPtr CreateCompatibleDC(IntPtr deviceContext);
+
+    [DllImport("gdi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool DeleteDC(IntPtr deviceContext);
+
+    [DllImport("gdi32.dll", SetLastError = true)]
+    internal static extern IntPtr SelectObject(IntPtr deviceContext, IntPtr gdiObject);
+
+    [DllImport("gdi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool DeleteObject(IntPtr gdiObject);
+
+    [DllImport("gdi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool BitBlt(
+        IntPtr destination,
+        int destinationX,
+        int destinationY,
+        int width,
+        int height,
+        IntPtr source,
+        int sourceX,
+        int sourceY,
+        uint rasterOperation);
+
+    [DllImport("gdi32.dll", SetLastError = true)]
+    internal static extern IntPtr CreateDIBSection(
+        IntPtr deviceContext,
+        ref BitmapInfo bitmapInfo,
+        uint usage,
+        out IntPtr bits,
+        IntPtr section,
+        uint offset);
 }
