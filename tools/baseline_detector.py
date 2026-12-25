@@ -45,12 +45,22 @@ PARAMS = {
     # Two table skins are present in the dataset, so two colour models are tried
     # and the one covering the largest plausible region wins.
     "felt_models": (
-        {"name": "teal_felt",    "hue_min": 70, "hue_max": 100, "sat_min": 40,  "val_min": 40},
-        {"name": "orange_table", "hue_min": 5,  "hue_max": 25,  "sat_min": 120, "val_min": 100},
+        {"name": "teal_felt",    "hue_min": 70, "hue_max": 100, "sat_min": 40,  "val_min": 40,
+         "hud_trim": False},
+        # The orange HUD panels share the cloth's hue, so this model's mask runs
+        # from the top of the frame down through the table (measured: one
+        # component spanning y=26..635). Only this model gets the HUD trim.
+        {"name": "orange_table", "hue_min": 5,  "hue_max": 25,  "sat_min": 120, "val_min": 100,
+         "hud_trim": True},
     ),
     "felt_aspect_min": 1.15,       # a pool table outline is roughly 1.2-2:1
     "felt_aspect_max": 2.40,
     "felt_min_area_frac": 0.05,    # felt must cover >=5% of the frame
+    # HUD trim (orange model only): keep the longest run of rows whose felt
+    # coverage is at least this fraction of the widest row, i.e. the table band
+    # rather than the sparse HUD strip above it.
+    "hud_trim_frac": 0.60,
+    "hud_trim_min_cover": 0.25,    # if no such band covers this much height, do not trim
     # pockets: geometry prior from the table outline + dark-blob refinement
     "pocket_max_offset_frac": 0.13,   # max refinement offset, of the short side
     "pocket_max_mean_grey": 80,
@@ -181,6 +191,42 @@ def felt_mask(img: np.ndarray, model: dict) -> np.ndarray:
     return cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel, iterations=1)
 
 
+def longest_true_run(flags: np.ndarray) -> tuple[int, int, int]:
+    """(length, start, end) of the longest run of True values."""
+    best_len, best_start, best_end = 0, 0, 0
+    start = None
+    for i, value in enumerate(flags):
+        if value and start is None:
+            start = i
+        elif not value and start is not None:
+            if i - start > best_len:
+                best_len, best_start, best_end = i - start, start, i
+            start = None
+    if start is not None and len(flags) - start > best_len:
+        best_len, best_start, best_end = len(flags) - start, start, len(flags)
+    return best_len, best_start, best_end
+
+
+def trim_hud_band(mask: np.ndarray, p: dict) -> tuple[np.ndarray, bool]:
+    """Remove the HUD strip that shares the cloth's colour.
+
+    Rows of a table are wide and consistent; rows crossing the HUD are narrow
+    (measured on the wooden skin: 30-172 px in the HUD versus 517-955 px on the
+    table). Keeping only the longest run of sufficiently wide rows drops the HUD
+    without touching the table's horizontal extent.
+    """
+    height = mask.shape[0]
+    widths = (mask > 0).sum(axis=1)
+    if widths.max() == 0:
+        return mask, False
+    run_len, y0, y1 = longest_true_run(widths >= p["hud_trim_frac"] * widths.max())
+    if run_len < height * p["hud_trim_min_cover"]:
+        return mask, False
+    trimmed = np.zeros_like(mask)
+    trimmed[y0:y1] = mask[y0:y1]
+    return trimmed, True
+
+
 def detect_table(img: np.ndarray, p: dict) -> tuple[np.ndarray | None, np.ndarray | None, dict | None, list[str]]:
     """Return (quad, felt_mask, model, notes).
 
@@ -195,6 +241,11 @@ def detect_table(img: np.ndarray, p: dict) -> tuple[np.ndarray | None, np.ndarra
 
     for model in p["felt_models"]:
         mask = felt_mask(img, model)
+        if model.get("hud_trim"):
+            mask, trimmed = trim_hud_band(mask, p)
+            if trimmed:
+                notes.append(f"{model['name']}: HUD band trimmed "
+                             f"(rows below {p['hud_trim_frac']:.0%} of widest row removed)")
         contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
         if not contours:
             continue
